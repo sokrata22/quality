@@ -7,7 +7,7 @@
   <title>نظام تسجيل عيوب الجودة</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/minified/html5-qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     * {
       box-sizing: border-box
@@ -832,6 +832,7 @@
       <div id="sections"></div>
       <p class="heard" id="heard"></p>
       <button class="mic" onclick="listenDefect('heard')">🎤 قول العيب</button>
+      <div id="confirmBox"></div>
       <button class="saveBtn" id="saveBtn" onclick="openReview()">مراجعة وحفظ العيوب (0)</button>
       <h3>سجل عيوب العربية</h3>
       <div id="log"></div>
@@ -1911,13 +1912,29 @@
           let score = matchScore(k.split("|").join(" "), q);
           if (score > bestScore) { bestScore = score; best = k }
         });
-        if (best && bestScore >= 3) {
+        if (best && bestScore >= 3.5) {
           if (!(best in pending)) togglePending(best);
           h.textContent = "سمعت: " + t + " ← فهمتها: " + best.split("|").join(" ← ");
           if (after) after();
-        } else alert("سمعت: " + t + "\nبس ملقيتش عيب قريب منها");
+        } else if (best && bestScore >= 2) askConfirm(best, t, after); else alert("سمعت: " + t + "\nبس ملقيتش عيب قريب منها");
       };
     }
+    function askConfirm(best, t, after) {
+  const box = document.getElementById("confirmBox");
+  if (!box) return;
+  box.innerHTML = "";
+  const p = document.createElement("p");
+  p.textContent = "سمعت: " + t + " ، قصدك: " + best.split("|").join(" - ") + "؟";
+  box.appendChild(p);
+  const y = document.createElement("button");
+  y.textContent = "أيوه";
+  y.onclick = () => { if (!(best in pending)) togglePending(best); box.innerHTML = ""; if (after) after(); };
+  const n = document.createElement("button");
+  n.textContent = "لأ";
+  n.onclick = () => { box.innerHTML = ""; };
+  box.appendChild(y);
+  box.appendChild(n);
+}
     function renderSearchHits() {
       const inp = document.getElementById("defectSearch");
       const box = document.getElementById("searchHits");
