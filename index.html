@@ -1,0 +1,2209 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>نظام تسجيل عيوب الجودة</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/minified/html5-qrcode.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Arial;
+      background: #e8edf3;
+      margin: 0;
+      color: #1c2b3a
+    }
+
+    header {
+      background: linear-gradient(135deg, #0d2b4c, #1565c0);
+      color: #fff;
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 3px 10px #0003;
+      position: sticky;
+      top: 0;
+      z-index: 8;
+      flex-wrap: wrap
+    }
+
+    header h1 {
+      font-size: 19px;
+      margin: 0
+    }
+
+    .navBtns {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap
+    }
+
+    .navBtns button {
+      width: auto;
+      margin: 0;
+      padding: 9px 16px;
+      font-size: 15px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #ff9800, #f4511e)
+    }
+
+    .navBtns button:disabled {
+      opacity: .35
+    }
+
+    .navBtns button.logout {
+      background: #ffffff26;
+      font-size: 13px;
+      padding: 9px 12px
+    }
+
+    #netBadge {
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 14px;
+      background: #2e7d32
+    }
+
+    #netBadge.off {
+      background: #c62828
+    }
+
+    main {
+      padding: 18px
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 20px;
+      max-width: 960px;
+      margin: auto;
+      box-shadow: 0 4px 18px #0d2b4c1f
+    }
+
+    .card.narrow {
+      max-width: 440px;
+      margin-top: 40px
+    }
+
+    h2 {
+      color: #0d2b4c;
+      margin: 4px 0 14px;
+      font-size: 20px
+    }
+
+    h3 {
+      color: #0d2b4c;
+      margin: 18px 0 8px
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      padding: 12px;
+      margin: 6px 0;
+      border: 1px solid #c4cfdb;
+      border-radius: 9px;
+      font-size: 15px;
+      background: #fbfcfe;
+      font-family: inherit
+    }
+
+    button {
+      width: 100%;
+      padding: 13px;
+      margin: 6px 0;
+      border: 0;
+      border-radius: 9px;
+      background: #1565c0;
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+      font-weight: 600
+    }
+
+    .mic {
+      background: #ef6c00
+    }
+
+    .adminBtn {
+      background: #5e35b1
+    }
+
+    .reportBtn {
+      background: #00838f
+    }
+
+    .cancel {
+      background: #78909c
+    }
+
+    .saveBtn {
+      background: #2e7d32;
+      font-size: 18px;
+      position: sticky;
+      bottom: 10px
+    }
+
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px
+    }
+
+    .stations {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px
+    }
+
+    .stations button {
+      background: #eef3f8;
+      color: #0d2b4c;
+      font-size: 14px;
+      padding: 12px 4px;
+      border: 1px solid #d3dde8
+    }
+
+    .stations button.sel {
+      background: #1565c0;
+      color: #fff
+    }
+
+    .deptBtn {
+      background: linear-gradient(135deg, #0d2b4c, #1565c0);
+      font-size: 20px;
+      padding: 22px;
+      margin: 10px 0;
+      border-radius: 14px
+    }
+
+    .hidden {
+      display: none
+    }
+
+    .sec {
+      background: #0d2b4c;
+      color: #fff;
+      border-radius: 9px;
+      padding: 13px;
+      margin: 12px 0 4px;
+      font-size: 17px;
+      cursor: pointer
+    }
+
+    .part {
+      background: #e3eefb;
+      color: #0d47a1;
+      border-radius: 9px;
+      padding: 11px;
+      margin: 8px 8px 4px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer
+    }
+
+    .defects {
+      margin: 4px 16px 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px
+    }
+
+    .chip {
+      background: #f5f8fc;
+      border: 1px solid #c4cfdb;
+      border-radius: 20px;
+      padding: 8px 14px;
+      cursor: pointer;
+      font-size: 14px
+    }
+
+    .chip.red {
+      background: #ffebee;
+      color: #c62828;
+      border-color: #c62828;
+      font-weight: bold
+    }
+
+    .chip.green {
+      background: #e8f5e9;
+      color: #2e7d32;
+      border-color: #2e7d32;
+      font-weight: bold
+    }
+
+    .chip.short {
+      background: #f3e5f5;
+      color: #7b1fa2;
+      border-color: #7b1fa2;
+      font-weight: bold
+    }
+
+    .chip.transferred {
+      background: #e0f2f1;
+      color: #00695c;
+      border-color: #00897b;
+      font-weight: bold
+    }
+
+    .chip.returning {
+      background: #fff3e0;
+      color: #e65100;
+      border-color: #ef6c00;
+      font-weight: bold
+    }
+
+    .chip.pending {
+      background: #fff8e1;
+      color: #f57f17;
+      border-color: #f9a825;
+      font-weight: bold
+    }
+
+    #modal,
+    #scanModal {
+      position: fixed;
+      inset: 0;
+      background: #0d2b4c99;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9
+    }
+
+    #modal .box,
+    #scanModal .box {
+      background: #fff;
+      border-radius: 14px;
+      padding: 20px;
+      width: 92%;
+      max-width: 440px;
+      max-height: 92vh;
+      overflow: auto
+    }
+
+    .heard {
+      text-align: center;
+      color: #ef6c00;
+      font-weight: bold;
+      min-height: 24px
+    }
+
+    .row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin: 4px 0
+    }
+
+    .row input {
+      flex: 1
+    }
+
+    .row button {
+      width: auto;
+      padding: 10px 14px;
+      font-size: 14px
+    }
+
+    .del {
+      background: #c62828
+    }
+
+    .aPart {
+      margin-right: 14px
+    }
+
+    .aDef {
+      margin-right: 28px
+    }
+
+    .small {
+      font-size: 13px;
+      color: #607080
+    }
+
+    #err {
+      color: #c62828;
+      font-weight: bold;
+      text-align: center;
+      min-height: 22px
+    }
+
+    .revItem {
+      border: 1px solid #dbe3ec;
+      border-radius: 11px;
+      padding: 12px;
+      margin: 10px 0
+    }
+
+    .revBtns {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap
+    }
+
+    .revBtns button {
+      flex: 1;
+      min-width: 100px;
+      font-size: 14px;
+      padding: 11px 4px;
+      background: #eef3f8;
+      color: #333
+    }
+
+    .revBtns button.onRed {
+      background: #c62828;
+      color: #fff
+    }
+
+    .revBtns button.onGreen {
+      background: #2e7d32;
+      color: #fff
+    }
+
+    .revBtns button.onShort {
+      background: #7b1fa2;
+      color: #fff
+    }
+
+    .revBtns button.onTrans {
+      background: #00897b;
+      color: #fff
+    }
+
+    .revBtns button.delBtn {
+      flex: 0 0 70px;
+      background: #fff;
+      color: #c62828;
+      border: 1px solid #c62828
+    }
+
+    .meta {
+      color: #54687c;
+      font-size: 14px
+    }
+
+    .logItem {
+      border-bottom: 1px solid #e6ecf2;
+      padding: 8px 2px;
+      font-size: 14px
+    }
+
+    .logItem img {
+      max-width: 220px;
+      border-radius: 10px;
+      margin-top: 6px;
+      display: block
+    }
+
+    .stat {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+      margin: 12px 0
+    }
+
+    .stat div {
+      background: linear-gradient(160deg, #e3eefb, #f4f8fd);
+      border: 1px solid #d3e2f2;
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      color: #54687c;
+      font-size: 13px
+    }
+
+    .stat div.purple {
+      background: linear-gradient(160deg, #f3e5f5, #faf0fc)
+    }
+
+    .stat div.purple b {
+      color: #7b1fa2
+    }
+
+    .stat div.teal {
+      background: linear-gradient(160deg, #e0f2f1, #f0faf9)
+    }
+
+    .stat div.teal b {
+      color: #00695c
+    }
+
+    .stat b {
+      font-size: 26px;
+      color: #0d2b4c;
+      display: block
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 14px
+    }
+
+    .tabs button {
+      width: auto;
+      flex: 1;
+      min-width: 120px;
+      background: #eef3f8;
+      color: #0d2b4c;
+      border: 1px solid #d3dde8;
+      font-size: 14px
+    }
+
+    .tabs button.sel {
+      background: #0d2b4c;
+      color: #fff
+    }
+
+    .tblWrap {
+      overflow-x: auto;
+      border: 1px solid #dbe3ec;
+      border-radius: 10px;
+      margin: 10px 0
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      white-space: nowrap
+    }
+
+    th {
+      background: #0d2b4c;
+      color: #fff;
+      padding: 10px;
+      text-align: right
+    }
+
+    td {
+      padding: 9px 10px;
+      border-bottom: 1px solid #e6ecf2
+    }
+
+    tr:nth-child(even) td {
+      background: #f6f9fc
+    }
+
+    .badge {
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: bold
+    }
+
+    .bRed {
+      background: #ffebee;
+      color: #c62828
+    }
+
+    .bGreen {
+      background: #e8f5e9;
+      color: #2e7d32
+    }
+
+    .bShort {
+      background: #f3e5f5;
+      color: #7b1fa2
+    }
+
+    .bTrans {
+      background: #e0f2f1;
+      color: #00695c
+    }
+
+    .bReturn {
+      background: #fff3e0;
+      color: #e65100
+    }
+
+    .recvBtn {
+      width: auto;
+      padding: 8px 14px;
+      font-size: 13px;
+      background: #7b1fa2;
+      margin: 0
+    }
+
+    .recvBtn.teal {
+      background: #00897b
+    }
+
+    .recvBtn.orange {
+      background: #ef6c00
+    }
+
+    .recvBtn.green {
+      background: #2e7d32
+    }
+
+    .barRow {
+      margin: 12px 0
+    }
+
+    .barLabel {
+      font-size: 13px;
+      margin-bottom: 4px
+    }
+
+    .barTrack {
+      background: #e8edf3;
+      border-radius: 7px;
+      height: 22px
+    }
+
+    .barFill {
+      background: linear-gradient(90deg, #ef5350, #c62828);
+      border-radius: 7px;
+      height: 22px;
+      color: #fff;
+      font-size: 12px;
+      padding: 3px 8px;
+      min-width: 36px;
+      font-weight: bold
+    }
+
+    .userRow {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      background: #f6f9fc;
+      border: 1px solid #dbe3ec;
+      border-radius: 10px;
+      padding: 10px;
+      margin: 6px 0;
+      flex-wrap: wrap
+    }
+
+    .userRow span {
+      flex: 1;
+      font-weight: bold
+    }
+
+    .userRow button {
+      width: auto;
+      padding: 8px 12px;
+      font-size: 13px;
+      margin: 0
+    }
+
+    #photoCanvas {
+      max-width: 100%;
+      border-radius: 12px;
+      display: none;
+      margin: 8px auto;
+      touch-action: none;
+      border: 2px solid #ef6c00
+    }
+
+    .searchHit {
+      display: block;
+      width: 100%;
+      text-align: right;
+      background: #f6f9fc;
+      color: #0d2b4c;
+      border: 1px solid #dbe3ec;
+      font-size: 14px;
+      padding: 11px
+    }
+
+    .gateBtns {
+      display: flex;
+      gap: 8px
+    }
+
+    .gateBtns button {
+      flex: 1;
+      background: #eef3f8;
+      color: #333
+    }
+
+    .gateBtns button.onOk {
+      background: #2e7d32;
+      color: #fff
+    }
+
+    .gateBtns button.onNot {
+      background: #c62828;
+      color: #fff
+    }
+
+    #carWhere {
+      background: #fff8e1;
+      border: 1px solid #f9a825;
+      border-radius: 10px;
+      padding: 10px;
+      margin: 8px 0;
+      display: none;
+      font-size: 14px
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1 id="mainTitle">🏭 نظام تسجيل عيوب الجودة</h1>
+    <div class="navBtns">
+      <span id="netBadge">🟢 متصل</span>
+      <button id="backBtn" onclick="goBack()" disabled>➡️ رجوع</button>
+      <button id="fwdBtn" onclick="goForward()" disabled>قدام ⬅️</button>
+      <span id="headWho"></span>
+      <button class="logout hidden" id="logoutBtn" onclick="logout()">خروج</button>
+    </div>
+  </header>
+  <main>
+
+    <div class="card narrow" id="login">
+      <h2>تسجيل الدخول</h2>
+      <input id="user" placeholder="اسم المستخدم">
+      <input id="pass" type="password" placeholder="الباسورد">
+      <button onclick="doLogin()">دخول</button>
+      <button class="reportBtn" onclick="testServer()">🧪 اختبار الاتصال بالسيرفر</button>
+
+    </div>
+
+    <div class="card narrow hidden" id="dept">
+      <h2>اختار القسم</h2>
+      <p class="small">انت المدير العام، اختار القسم اللي هتشتغل عليه. تغيير القسم بعد كده بتسجيل خروج ودخول من الأول.
+      </p>
+      <div id="deptButtons"></div>
+    </div>
+
+    <div class="card hidden" id="car">
+      <h2>تسجيل عربية جديدة</h2>
+      <div class="row">
+        <input id="chassis" placeholder="رقم الشاسيه" oninput="prefillCar()">
+        <button class="reportBtn" onclick="openBarcodeScanner()">📷 باركود</button>
+      </div>
+      <button class="mic" onclick="listenChassis()">🎤 قول رقم الشاسيه</button>
+      <div id="carWhere"></div>
+      <div class="grid2">
+        <input id="model" placeholder="موديل / نوع العربية">
+        <input id="color" placeholder="لون العربية">
+      </div>
+      <h3>المحطة</h3>
+      <div class="stations" id="stations"></div>
+      <h3>المحطة الفرعية</h3>
+      <div class="stations" id="subStations"></div>
+      <button onclick="startCheck()">ابدأ الفحص</button>
+      <button class="adminBtn hidden" id="adminBtn" onclick="openAdmin()">⚙️ الإدارة والمستخدمين</button>
+      <button class="reportBtn hidden" id="reportBtn" onclick="openReport()">📊 التقارير والشيتات</button>
+    </div>
+
+    <div class="card hidden" id="report">
+      <h2 id="reportTitle">📊 التقارير</h2>
+      <div class="stat">
+        <div><b id="stCars">0</b>تسجيل عربية</div>
+        <div><b id="stDefects">0</b>عيب</div>
+        <div><b id="stOpen">0</b>متصلحش</div>
+        <div><b id="stFixed">0</b>اتصلح</div>
+        <div class="purple"><b id="stShortCars">0</b>عربية شورت</div>
+        <div class="teal"><b id="stTransCars">0</b>عربية مترحلة</div>
+        <div><b id="stNotOk">0</b>مخدتش OK</div>
+      </div>
+      <div class="tabs">
+        <button id="tabDaily" class="sel" onclick="showTab('Daily')">📅 الشيت اليومي</button>
+        <button id="tabAll" onclick="showTab('All')">🚗 كل العربيات</button>
+        <button id="tabNotOk" onclick="showTab('NotOk')">⛔ مخدتش OK</button>
+        <button id="tabShorts" onclick="showTab('Shorts')">🚨 عربيات الشورت</button>
+        <button id="tabTransfers" onclick="showTab('Transfers')">🔁 العربيات المترحلة</button>
+        <button id="tabDefects" onclick="showTab('Defects')">📈 العيوب المتكررة</button>
+        <button id="tabSearch" onclick="showTab('Search')">🔍 بحث شاسيه</button>
+      </div>
+      <div id="paneDaily">
+        <div class="grid2">
+          <input type="date" id="dailyDate" onchange="renderDaily()">
+          <button class="reportBtn" onclick="downloadDaily()">⬇️ Excel الشيت اليومي</button>
+        </div>
+        <div id="dailySummary"></div>
+        <div class="tblWrap">
+          <table id="dailyTable"></table>
+        </div>
+      </div>
+      <div id="paneAll" class="hidden">
+        <button class="reportBtn" onclick="downloadAll()">⬇️ Excel كل العربيات</button>
+        <div class="tblWrap">
+          <table id="allTable"></table>
+        </div>
+      </div>
+      <div id="paneNotOk" class="hidden">
+        <div id="notOkList"></div>
+      </div>
+      <div id="paneShorts" class="hidden">
+        <button class="reportBtn" onclick="downloadShorts()">⬇️ Excel عربيات الشورت</button>
+        <div id="shortsList"></div>
+      </div>
+      <div id="paneTransfers" class="hidden">
+        <button class="reportBtn" onclick="downloadTransfers()">⬇️ Excel العربيات المترحلة</button>
+        <div id="transfersList"></div>
+      </div>
+      <div id="paneDefects" class="hidden">
+        <button class="reportBtn" onclick="downloadDefects()">⬇️ Excel كل العيوب</button>
+        <h3>أكتر العيوب المتكررة</h3>
+        <div id="chart"></div>
+      </div>
+      <div id="paneSearch" class="hidden">
+        <div class="row">
+          <input id="searchChassis" placeholder="اكتب رقم الشاسيه">
+          <button onclick="searchCar()">ابحث</button>
+        </div>
+        <div id="searchResult"></div>
+      </div>
+      <button class="cancel" onclick="showScreen('car')">رجوع لتسجيل عربية</button>
+    </div>
+
+    <div class="card hidden" id="admin">
+      <h2>⚙️ الإدارة</h2>
+      <p class="small" id="adminScopeNote"></p>
+      <div id="superOnly">
+        <h3>👑 حساب المدير العام</h3>
+        <p class="small" id="adminNameNow"></p>
+        <div class="grid2">
+          <input id="newAdminName" placeholder="اسم المدير العام الجديد (اختياري)">
+          <input id="newAdminPass" placeholder="باسورد المدير العام الجديد (اختياري)">
+        </div>
+        <button class="adminBtn" onclick="changeAdmin()">تغيير اسم / باسورد المدير العام</button>
+        <hr>
+        <h3>🏭 الأقسام</h3>
+        <div id="adminDepts"></div>
+        <div class="row"><input id="newDept" placeholder="اسم قسم جديد"><button onclick="addDept()">زود قسم</button>
+        </div>
+        <hr>
+        <label class="small">القسم اللي بتديره دلوقتي</label>
+        <select id="adminDeptSel" onchange="renderAdminAll()"></select>
+      </div>
+      <hr>
+      <h3>📋 شيت الشركة (شاسيه وموديل ولون)</h3>
+      <p class="small" id="sheetInfo"></p>
+      <input type="file" id="sheetInput" accept=".xlsx,.xls,.csv" onchange="importSheet(this)">
+      <hr>
+      <h3>👥 مستخدمين القسم</h3>
+      <div id="usersList"></div>
+      <div class="grid2">
+        <input id="newUserName" placeholder="اسم المستخدم">
+        <input id="newUserPass" placeholder="الباسورد">
+      </div>
+      <select id="newUserRole">
+        <option value="worker">عامل</option>
+        <option value="supervisor">مشرف</option>
+        <option value="deptManager">مدير قسم</option>
+      </select>
+      <button onclick="addUser()">زود مستخدم في القسم ده</button>
+      <hr>
+      <h3>📍 محطات القسم</h3>
+      <div id="adminStations"></div>
+      <div class="row"><input id="newStation" placeholder="اسم محطة جديدة"><button onclick="askStation('add')">زود
+          محطة</button></div>
+      <hr>
+      <h3>بنود المحطة الفرعية</h3>
+      <p class="small">اختار المحطة والمحطة الفرعية، وكل فرعية ليها بنودها وأجزاءها وعيوبها لوحدها</p>
+      <div class="grid2">
+        <select id="adminStationSel" onchange="renderAdminSubs()"></select>
+        <select id="adminSubSel" onchange="renderAdmin()"></select>
+      </div>
+      <div class="row"><input id="newSub" placeholder="اسم محطة فرعية جديدة"><button onclick="addSub()">زود
+          فرعية</button></div>
+      <button class="del" onclick="delSub()">مسح المحطة الفرعية المختارة</button>
+      <div class="row"><input id="newSec" placeholder="اسم بند جديد زي باب أو حوض المحرك"><button
+          onclick="addSection()">زود بند</button></div>
+      <div id="adminList"></div>
+      <button class="cancel" onclick="showScreen('car')">رجوع لتسجيل عربية</button>
+    </div>
+
+    <div class="card hidden" id="check">
+      <h2 id="checkTitle"></h2>
+      <p class="meta" id="carMeta"></p>
+      <input id="defectSearch" placeholder="ابحث عن جزء أو عيب بالاسم..." oninput="renderSearchHits()">
+      <div id="searchHits"></div>
+      <div id="sections"></div>
+      <p class="heard" id="heard"></p>
+      <button class="mic" onclick="listenDefect('heard')">🎤 قول العيب</button>
+      <button class="saveBtn" id="saveBtn" onclick="openReview()">مراجعة وحفظ العيوب (0)</button>
+      <h3>سجل عيوب العربية</h3>
+      <div id="log"></div>
+      <button class="cancel" onclick="newCar()">عربية جديدة</button>
+    </div>
+
+    <div class="card hidden" id="review">
+      <h2>مراجعة العيوب قبل الحفظ</h2>
+      <p class="meta" id="reviewMeta"></p>
+      <div id="reviewList"></div>
+      <h3>العربية خلصت في القسم؟</h3>
+      <div class="gateBtns">
+        <button id="gateOkBtn" onclick="setGate('ok')">✅ خدت OK وتخرج</button>
+        <button id="gateNotBtn" onclick="setGate('notok')">⛔ لسه فيها مشكلة ومش هتخرج</button>
+      </div>
+      <h3>ملاحظة واحدة للعربية كلها</h3>
+      <textarea id="note" rows="2" placeholder="اكتب ملاحظة، ولو مخدتش OK اكتب السبب هنا"></textarea>
+      <button class="mic" onclick="dictate(note)">🎤 املاء الملاحظة</button>
+      <input type="file" id="photoInput" accept="image/*" capture="environment" class="hidden" onchange="onPhoto(this)">
+      <button class="mic" onclick="document.getElementById('photoInput').click()">📷 صوّر العيب بالكاميرا</button>
+      <p class="small" id="drawHint" style="display:none;text-align:center">ارسم بصوبعك على الصورة عشان تشاور على العيب
+      </p>
+      <canvas id="photoCanvas"></canvas>
+      <button class="cancel hidden" id="clearDrawBtn" onclick="redrawPhoto()">مسح الرسم</button>
+      <p class="heard" id="heard2"></p>
+      <button class="mic" onclick="listenDefect('heard2',renderReview)">🎤 نسيت عيب؟ قوله هنا</button>
+      <button class="saveBtn" onclick="openCred()">تمام، احفظ</button>
+      <button class="cancel" onclick="showScreen('check')">رجوع للفحص</button>
+    </div>
+
+    <div id="modal">
+      <div class="box">
+        <h3 id="modalText"></h3>
+        <textarea id="modalNote" rows="2" placeholder="ملاحظة (اختياري)"></textarea>
+        <input id="cUser" placeholder="اسم المستخدم">
+        <input id="cPass" type="password" placeholder="الباسورد">
+        <p id="err"></p>
+        <button onclick="confirmSave()">تأكيد</button>
+        <button class="cancel" onclick="closeModal()">إلغاء</button>
+      </div>
+    </div>
+
+    <div id="scanModal">
+      <div class="box">
+        <h3>📷 مسح باركود / QR الشاسيه</h3>
+        <div id="qrReader" style="width:100%"></div>
+        <button class="cancel" onclick="closeBarcodeScanner()">إغلاق الكاميرا</button>
+      </div>
+    </div>
+
+  </main>
+  <script>
+    let station = "", subStation = "", chipEls = {}, pending = {}, carCreatedAt = "", currentUser = "", currentRole = "", currentDept = "";
+    let modalMode = "save", receiveTarget = null, adminActionFn = null, photoData = "", photoImg = null, gateDecision = "";
+    let receiveRows = [], realtimeChannel = null, qrScanner = null;
+    const OFFLINE_CLOUD_QUEUE_KEY = "quality_cloud_queue_v1";
+
+    const sb = supabase.createClient(
+      "https://vqkxtfreadhmyeilkpgu.supabase.co",
+      "sb_publishable_rl3CAZYMw0p_4FwC7_3ucA_zInVsSds"
+    );
+
+    function queueCloudOp(op) {
+      let q = JSON.parse(localStorage.getItem(OFFLINE_CLOUD_QUEUE_KEY) || "[]");
+      q.push(op);
+      localStorage.setItem(OFFLINE_CLOUD_QUEUE_KEY, JSON.stringify(q));
+      updateNet();
+    }
+
+    async function flushCloudQueue() {
+      if (!navigator.onLine) return;
+      let q = JSON.parse(localStorage.getItem(OFFLINE_CLOUD_QUEUE_KEY) || "[]");
+      if (!q.length) return;
+      let rem = [];
+      for (let item of q) {
+        try {
+          let { error } = await sb.from(item.table).insert(item.rows);
+          if (error) rem.push(item);
+        } catch (e) { rem.push(item) }
+      }
+      localStorage.setItem(OFFLINE_CLOUD_QUEUE_KEY, JSON.stringify(rem));
+      updateNet();
+    }
+
+    async function uploadDefectPhoto(canvas, ch) {
+      if (!canvas || canvas.style.display === "none") return "";
+      const blob = await new Promise(res => canvas.toBlob(res, "image/jpeg", 0.72));
+      if (!blob) return "";
+      const safeCh = String(ch || "car").replace(/[^a-zA-Z0-9_-]/g, "_");
+      const path = `${safeCh}/${Date.now()}-${crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)}.jpg`;
+      const { error } = await sb.storage.from("defect-photos").upload(path, blob, { contentType: "image/jpeg", upsert: false });
+      if (error) throw error;
+      const { data } = sb.storage.from("defect-photos").getPublicUrl(path);
+      return data && data.publicUrl ? data.publicUrl : "";
+    }
+
+    function startRealtimeSync() {
+      if (realtimeChannel) return;
+      let timer = null;
+      const refreshLive = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          if (!document.getElementById("report").classList.contains("hidden")) refreshReport();
+          if (!document.getElementById("check").classList.contains("hidden") && chassis.value) renderLog();
+        }, 300);
+      };
+      realtimeChannel = sb.channel("quality-cloud-live")
+        .on("postgres_changes", { event: "*", schema: "public", table: "defect_logs" }, refreshLive)
+        .on("postgres_changes", { event: "*", schema: "public", table: "gate_decisions" }, refreshLive)
+        .subscribe();
+    }
+
+    async function loadCloudProfile(user) {
+      if (!user) return null;
+      const { data } = await sb.from("user_profiles").select("username,role,department").eq("user_id", user.id).maybeSingle();
+      return data || null;
+    }
+
+    async function testServer() {
+      let { data, error } = await sb.from("departments").select("name").order("sort");
+      if (error) { alert("❌ السيرفر مردش: " + error.message); return }
+      alert("✅ متصل بالسيرفر، الأقسام اللي عليه: " + data.map(d => d.name).join("، "));
+    }
+    const __origSet = localStorage.setItem.bind(localStorage);
+    let __pulling = false;
+    function __skipKey(k) { return k === "syncQueue" || k === OFFLINE_CLOUD_QUEUE_KEY || k === "__dirty" || k === "__times" || k.indexOf("sb-") === 0 }
+    localStorage.setItem = function (k, v) {
+      __origSet(k, v);
+      if (__pulling || __skipKey(k)) return;
+      let d = JSON.parse(localStorage.getItem("__dirty") || "[]");
+      if (d.indexOf(k) < 0) d.push(k);
+      __origSet("__dirty", JSON.stringify(d));
+      let t = JSON.parse(localStorage.getItem("__times") || "{}");
+      t[k] = new Date().toISOString();
+      __origSet("__times", JSON.stringify(t));
+    };
+    async function pushAll(silent) {
+      let dirty = JSON.parse(localStorage.getItem("__dirty") || "[]");
+      let times = JSON.parse(localStorage.getItem("__times") || "{}");
+      let rows = [], sent = {};
+      dirty.forEach(k => {
+        let v = localStorage.getItem(k);
+        if (v === null) return;
+        try { v = JSON.parse(v) } catch (e) { v = { __raw: v } }
+        sent[k] = times[k] || new Date().toISOString();
+        rows.push({ key: k, value: v, updated_at: sent[k] });
+      });
+      if (!rows.length) { if (!silent) alert("مفيش حاجة جديدة تترفع"); return }
+      let { error } = await sb.from("app_kv").upsert(rows);
+      if (error) { if (!silent) alert("❌ الرفع فشل: " + error.message); return }
+      let t2 = JSON.parse(localStorage.getItem("__times") || "{}");
+      let d2 = JSON.parse(localStorage.getItem("__dirty") || "[]").filter(k => !(k in sent) || t2[k] !== sent[k]);
+      __origSet("__dirty", JSON.stringify(d2));
+      localStorage.setItem("syncQueue", "[]");
+      if (!silent) alert("✅ اترفع " + rows.length + " مفتاح للسيرفر");
+    }
+    async function pullAll(silent, noReload) {
+      if (!silent && !confirm("التنزيل هيحدّث بس اللي على السيرفر أجدد من جهازك، أكمل؟")) return;
+      let { data, error } = await sb.from("app_kv").select("key,value,updated_at");
+      if (error) { if (!silent) alert("❌ التنزيل فشل: " + error.message); return false }
+      let times = JSON.parse(localStorage.getItem("__times") || "{}");
+      let dirty = JSON.parse(localStorage.getItem("__dirty") || "[]");
+      let applied = 0;
+      __pulling = true;
+      data.forEach(r => {
+        if (__skipKey(r.key) || dirty.indexOf(r.key) >= 0) return;
+        if (times[r.key] && r.updated_at && r.updated_at <= times[r.key]) return;
+        let v = (r.value && r.value.__raw !== undefined) ? r.value.__raw : JSON.stringify(r.value);
+        localStorage.setItem(r.key, v);
+        if (r.updated_at) times[r.key] = r.updated_at;
+        applied++;
+      });
+      __pulling = false;
+      __origSet("__times", JSON.stringify(times));
+      if (!silent) alert("✅ اتحدّث " + applied + " مفتاح، الصفحة هتتحدث");
+      if (!noReload && applied) location.reload();
+      return true;
+    }
+    if (!sessionStorage.getItem("pulledOnce")) {
+      sessionStorage.setItem("pulledOnce", "1");
+      pullAll(true);
+    }
+
+    let users = JSON.parse(localStorage.getItem("appUsers") || "null") || { admin: { role: "admin", dept: "" } };
+    Object.keys(users).forEach(n => { if (users[n].dept === undefined) users[n].dept = users[n].role === "admin" ? "" : "التجميع" });
+    function saveUsers() { localStorage.setItem("appUsers", JSON.stringify(users)) }
+    function adminName() { return Object.keys(users).find(n => users[n].role === "admin") || "admin" }
+    function roleText(r) { return r === "admin" ? "👑 مدير عام" : r === "deptManager" ? "🏭 مدير قسم" : r === "supervisor" ? "⭐ مشرف" : "عامل" }
+    let deptList = JSON.parse(localStorage.getItem("deptList") || "null") || ["التجميع", "الدهان", "البودي"];
+    function saveDepts() { localStorage.setItem("deptList", JSON.stringify(deptList)) }
+
+    const defaultQp2 = {
+      "ملحقات السيارة": { "مفتاح السيارة": ["بدون", "مختلف"], "الباركود": ["مختلف", "بدون"], "ضمان الكاسيت": ["بدون"] },
+      "الاكصدام الخلفي": { "الاكصدام نفسه": ["بدون", "خدش", "مختلف"], "طبة": ["بدون", "خدش", "ضبط"], "حساسات": ["بدون", "ضبط جوان"], "مكملة اكصدام": ["بدون", "خدش", "ضبط"], "مسامير يمين": ["ربط", "بدون"], "مسامير شمال": ["بدون", "ربط"], "فانوس شبوره يمين": ["ربط", "كسر", "بدون", "ضبط"], "فانوس شبوره شمال": ["ربط", "كسر", "بدون", "ضبط"], "كلبسات حليه النمره": ["بدون", "ضبط"], "حلية الشكمان": ["ضبط", "بدون"] },
+      "الأكصدام الأمامي": { "الاكصدام نفسه": ["بدون", "خدش", "مختلف"], "فانوس يمين": ["ربط", "خدش", "كسر", "مختلف", "بدون", "بدون كلبس"], "فانوس شمال": ["ربط", "خدش", "كسر", "مختلف", "بدون", "بدون كلبس"], "حساسات الاكصدام": ["بدون", "تركيب فيشة", "ضبط جوان"], "الشبكة": ["خدش", "كسر"], "لوجو علامه السياره": ["بدون", "مقلوب"], "حليه النمره": ["بدون", "ربط"], "كلبسات حليه النمره": ["بدون", "ضبط"], "مكملة الاكصدام": ["بدون", "خدش", "ضبط"], "فانوس شبوره يمين": ["ربط", "كسر", "بدون", "ضبط", "تركيب فيشة"], "فانوس شبوره شمال": ["ربط", "كسر", "بدون", "ضبط", "تركيب فيشة"], "حلية فانوس شبوره يمين": ["بدون", "ضبط"], "حلية فانوس شبوره شمال": ["بدون", "ضبط"], "شنب الاكصدام": ["بدون", "خدش", "ربط مسامير", "بدون مسامير"], "حساس مبين الكبود": ["بدون", "ضبط"] },
+      "باب الشنطة": { "باب الشنطة نفسه": ["بدون"], "حلية النضاره يمين": ["بدون", "كسر", "ضبط", "مختلفة"], "حلية النضاره شمال": ["بدون", "كسر", "ضبط", "مختلفة"], "زجاج النضاره": ["بدون", "خدش", "كسر", "لوجو مختلف", "سيلر", "بدون ترملة", "تركيب فيشة ترمله"], "رشاش المساحه الخلفى": ["بدون"], "فانوس الشنطة المتحرك يمين": ["خدش", "كسر", "ربط", "تركيب فيشة"], "فانوس الشنطة المتحرك شمال": ["خدش", "كسر", "ربط", "تركيب فيشة"], "فانوس الشنطة الثابت يمين": ["خدش", "كسر", "ربط", "بدون طبه"], "فانوس الشنطة الثابت شمال": ["خدش", "كسر", "ربط", "بدون طبه"], "كالون الشنطة": ["ربط", "بدون", "بدون مسمار", "تركيب فيشة"], "حساس النضاره يمين": ["بدون", "بدون كلبس", "تركيب فيشة", "تثبيت فيشة"], "حساس النضاره شمال": ["بدون", "بدون كلبس", "تركيب فيشة", "تثبيت فيشة"], "ضفيرة باب الشنطة": ["تثبيت", "ضبط مسار", "بدون كلبس"], "شفاط الشنطة": ["بدون", "ضبط"], "كاوتشات ضفيره باب الشنطة بالوسط": ["قطع", "ضبط"], "كاوتشة ضفيره باب الشنطة اعلى المساعد (ش)": ["بدون", "ضبط"], "طبه بجوار كاوتشة ضفيره باب الشنطة بالوسط": ["بدون"], "مساعد الشنطة يمين": ["بدون", "ربط"], "مساعد الشنطة شمال": ["بدون", "ربط"] },
+      "الكبود": { "حساس مبين الكبود": ["بدون", "ضبط"], "عازل الكبود": ["بدون", "بدون كلبس", "قطع"], "مفصلة الكبود يمين": ["ربط"], "مفصلة الكبود شمال": ["ربط"], "طبب الكبود البلاستيك": ["بدون"], "طبب الكبود الورقية": ["بدون"], "مساعد حامل الكبود يمين": ["ربط", "بدون", "ربط براكت"], "مساعد حامل الكبود شمال": ["ربط", "بدون", "ربط براكت"], "كالون الكبود": ["ربط", "بدون", "تركيب فيشة", "تثبيت فيشة"], "لسان الكبود": ["ربط", "بدون"], "لوك امان الكبود": ["ضبط"] },
+      "زجاج البرابريز": { "زجاج البرابريز نفسه": ["ضبط جوان", "لوجو مختلف", "سيلر", "خدش", "كسر"] }
+    };
+    const defaultStations = ["QP1", "QP2", "Doors Adjust", "QP3", "Repair QP3", "Underbody", "W/Align & Light", "Scanner", "Brake Tester", "Shower Test", "Road Test", "Final Repair"];
+    function blankDept() {
+      let d = { stations: {} };
+      defaultStations.forEach(s => { d.stations[s] = { subs: { "الرئيسية": s === "QP2" ? JSON.parse(JSON.stringify(defaultQp2)) : {} } } });
+      return d;
+    }
+    let deptData = JSON.parse(localStorage.getItem("deptDataV2") || "null");
+    if (!deptData) {
+      deptData = {};
+      let oldStations = JSON.parse(localStorage.getItem("stationList") || "null") || defaultStations;
+      let oldData = JSON.parse(localStorage.getItem("stationData") || "null") || { "QP2": JSON.parse(localStorage.getItem("qp2Data2") || "null") || defaultQp2 };
+      deptList.forEach(dep => {
+        deptData[dep] = { stations: {} };
+        oldStations.forEach(s => {
+          deptData[dep].stations[s] = { subs: { "الرئيسية": JSON.parse(JSON.stringify(oldData[s] || (s === "QP2" ? defaultQp2 : {}))) } };
+        });
+      });
+      localStorage.setItem("deptDataV2", JSON.stringify(deptData));
+    }
+    deptList.forEach(d => { if (!deptData[d]) deptData[d] = blankDept() });
+    function saveDeptData() { localStorage.setItem("deptDataV2", JSON.stringify(deptData)) }
+    function deptObj(d) { if (!deptData[d]) deptData[d] = blankDept(); return deptData[d] }
+    function stationsOf(d) { return Object.keys(deptObj(d).stations) }
+    function subsOf(d, st) { let s = deptObj(d).stations[st]; return s ? Object.keys(s.subs) : [] }
+    function itemsOf(d, st, sub) {
+      let dd = deptObj(d);
+      if (!dd.stations[st]) dd.stations[st] = { subs: {} };
+      if (!dd.stations[st].subs[sub]) dd.stations[st].subs[sub] = {};
+      return dd.stations[st].subs[sub];
+    }
+    let sheetCars = JSON.parse(localStorage.getItem("sheetCars") || "{}");
+    function saveSheet() { localStorage.setItem("sheetCars", JSON.stringify(sheetCars)) }
+
+    function enc(s) { return encodeURIComponent(s) }
+    function dec(s) { try { return decodeURIComponent(s) } catch (e) { return s } }
+    function recKey(dep, ch, st, sub) { return "car2_" + [dep, ch, st, sub].map(enc).join("_") }
+    function metaKey(dep, ch, st, sub) { return "meta2_" + [dep, ch, st, sub].map(enc).join("_") }
+    function notesKey(dep, ch, st, sub) { return "notes2_" + [dep, ch, st, sub].map(enc).join("_") }
+    function gateKey(dep, ch) { return "gate_" + enc(dep) + "_" + enc(ch) }
+
+    let state = {};
+    function save() { localStorage.setItem(recKey(currentDept, chassis.value, station, subStation), JSON.stringify(state)) }
+    function load() {
+      state = JSON.parse(localStorage.getItem(recKey(currentDept, chassis.value, station, subStation)) || "{}");
+      if (!Object.keys(state).length) {
+        let old = JSON.parse(localStorage.getItem("car_" + chassis.value + "_" + station) || "{}");
+        if (Object.keys(old).length) state = old;
+      }
+      Object.keys(state).forEach(k => { if (typeof state[k] === "string") state[k] = { status: state[k], time: "", by: "" } });
+    }
+    function fmt(iso) { return iso ? new Date(iso).toLocaleString("ar-EG") : "-" }
+    function statusOf(k) { return state[k] ? state[k].status : "" }
+    function statusText(s) { return s === "green" ? "اتصلحت" : s === "short" ? "شورت" : s === "transferred" ? "مترحلة" : s === "returning" ? "راجعة بعد التصليح" : "متصلحتش" }
+    function canAdminDept(dep) {
+      if (currentRole === "admin") return true;
+      return currentRole === "deptManager" && users[currentUser] && users[currentUser].dept === dep;
+    }
+    function askAdmin(label, fn, dep) {
+      dep = dep || adminDept();
+      if (!canAdminDept(dep)) { alert("⛔ حسابك ملوش صلاحية إضافة أو مسح هنا"); return }
+      adminActionFn = fn; modalMode = "adminAction";
+      modalText.textContent = "🔐 " + label + "، أكد باسمك والباسورد بتاعك";
+      err.textContent = ""; cUser.value = currentUser; cPass.value = ""; modalNote.value = "";
+      modal.style.display = "flex";
+    }
+    function syncQueue() { return JSON.parse(localStorage.getItem("syncQueue") || "[]") }
+    function queueSync(type) {
+      let q = syncQueue(); q.push({ type: type, time: new Date().toISOString() });
+      localStorage.setItem("syncQueue", JSON.stringify(q)); updateNet();
+      clearTimeout(window._pushT);
+      window._pushT = setTimeout(() => { pushAll(true); flushCloudQueue(); }, 2000);
+    }
+    function updateNet() {
+      let q = syncQueue().length + JSON.parse(localStorage.getItem(OFFLINE_CLOUD_QUEUE_KEY) || "[]").length;
+      if (navigator.onLine) {
+        netBadge.textContent = "🟢 متصل" + (q ? " | " + q + " مستنية مزامنة" : "");
+        netBadge.classList.remove("off");
+      } else {
+        netBadge.textContent = "🔴 النت فاصل، الحفظ شغال على الجهاز" + (q ? " | " + q + " مستنية" : "");
+        netBadge.classList.add("off");
+      }
+    }
+    window.addEventListener("online", () => { updateNet(); flushCloudQueue(); });
+    window.addEventListener("offline", updateNet);
+    updateNet();
+
+    const screens = ["login", "dept", "car", "report", "admin", "check", "review"];
+    let navStack = ["login"], navIndex = 0;
+    function showScreen(id, fromNav) {
+      screens.forEach(s => document.getElementById(s).classList.toggle("hidden", s !== id));
+      if (!fromNav && navStack[navIndex] !== id) {
+        navStack = navStack.slice(0, navIndex + 1);
+        navStack.push(id); navIndex++;
+      }
+      backBtn.disabled = navIndex <= 0;
+      fwdBtn.disabled = navIndex >= navStack.length - 1;
+      window.scrollTo(0, 0);
+    }
+    function goBack() {
+      let cur = navStack[navIndex];
+      if (cur === "check" || cur === "review") { newCar(); return }
+      if (navIndex > 0) { navIndex--; showScreen(navStack[navIndex], true); if (navStack[navIndex] === "report") refreshReport() }
+    }
+    function goForward() { if (navIndex < navStack.length - 1) { navIndex++; showScreen(navStack[navIndex], true); if (navStack[navIndex] === "report") refreshReport() } }
+
+    function getCarInfo(ch) { try { return JSON.parse(localStorage.getItem("carInfo_" + ch) || "{}") } catch (e) { return {} } }
+    function saveCarInfo() {
+      let info = getCarInfo(chassis.value);
+      if (model.value.trim()) info.model = model.value.trim();
+      if (color.value.trim()) info.color = color.value.trim();
+      if (!info.createdAt) { info.createdAt = new Date().toISOString(); info.createdBy = currentUser }
+      localStorage.setItem("carInfo_" + chassis.value, JSON.stringify(info));
+      return info;
+    }
+    function getGates(dep, ch) { try { return JSON.parse(localStorage.getItem(gateKey(dep, ch)) || "[]") } catch (e) { return [] } }
+    function allGatesFor(ch) {
+      let out = [];
+      deptList.forEach(d => getGates(d, ch).forEach(g => out.push(Object.assign({ dept: d }, g))));
+      return out.sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+    }
+    function carLocation(ch) {
+      let gates = allGatesFor(ch);
+      let entries = allEntries(null).filter(r => r.chassis === ch);
+      if (!gates.length && !entries.length) return "";
+      let lastGate = gates[gates.length - 1];
+      let lastEntry = entries[entries.length - 1];
+      if (lastGate && (!lastEntry || lastGate.time >= lastEntry.time)) {
+        if (lastGate.result === "notok") return "⛔ واقفة في قسم " + lastGate.dept + "، مخدتش OK: " + (lastGate.reason || "") + " (" + fmt(lastGate.time) + " بواسطة " + lastGate.by + ")";
+        let idx = deptList.indexOf(lastGate.dept);
+        let next = deptList[idx + 1];
+        return "✅ خرجت من قسم " + lastGate.dept + " بـ OK " + fmt(lastGate.time) + (next ? "، والمفروض رايحة قسم " + next : "، وده آخر قسم");
+      }
+      return "🔧 لسه في قسم " + lastEntry.dept + "، آخر تسجيل " + lastEntry.station + " / " + lastEntry.sub + " " + fmt(lastEntry.time);
+    }
+    function prefillCar() {
+      let ch = chassis.value.trim();
+      if (!ch) { carWhere.style.display = "none"; return }
+      let fromSheet = sheetCars[ch];
+      let info = getCarInfo(ch);
+      if (fromSheet) { model.value = fromSheet.model || model.value; color.value = fromSheet.color || color.value }
+      else {
+        if (info.model) model.value = info.model;
+        if (info.color) color.value = info.color;
+      }
+      let where = carLocation(ch);
+      carWhere.style.display = where ? "block" : "none";
+      carWhere.textContent = where;
+    }
+    function getMeta(dep, ch, st, sub) {
+      let raw = localStorage.getItem(metaKey(dep, ch, st, sub));
+      if (!raw && sub === "الرئيسية") raw = localStorage.getItem("carMeta_" + ch + "_" + st);
+      if (!raw) return null;
+      try { let o = JSON.parse(raw); return typeof o === "object" ? o : { time: raw, by: "" } } catch (e) { return { time: raw, by: "" } }
+    }
+    function setMeta(dep, ch, st, sub, time, by) {
+      localStorage.setItem(metaKey(dep, ch, st, sub), JSON.stringify({ time: time, by: by, dept: dep, sub: sub }));
+    }
+    function getNotes(dep, ch, st, sub) {
+      try {
+        let n = JSON.parse(localStorage.getItem(notesKey(dep, ch, st, sub)) || "null");
+        if (n) return n;
+        if (sub === "الرئيسية") return JSON.parse(localStorage.getItem("notes_" + ch + "_" + st) || "[]");
+        return [];
+      } catch (e) { return [] }
+    }
+    function addNote(dep, ch, st, sub, entry) {
+      let list = getNotes(dep, ch, st, sub); list.push(entry);
+      localStorage.setItem(notesKey(dep, ch, st, sub), JSON.stringify(list));
+    }
+
+    function renderDepts() {
+      let box = document.getElementById("deptButtons");
+      box.innerHTML = "";
+      deptList.forEach(d => {
+        let b = document.createElement("button");
+        b.className = "deptBtn"; b.textContent = "قسم " + d;
+        b.onclick = () => chooseDept(d);
+        box.appendChild(b);
+      });
+    }
+    function chooseDept(d) {
+      currentDept = d;
+      mainTitle.textContent = "🏭 عيوب الجودة في قسم " + d;
+      station = ""; subStation = "";
+      renderStations();
+      showScreen("car");
+    }
+    function enterApp(name) {
+      currentUser = name; currentRole = (users[name] && users[name].role) || "worker";
+      sessionStorage.setItem("sessionUser", name);
+      headWho.textContent = name + " " + roleText(currentRole);
+      logoutBtn.classList.remove("hidden");
+      let canSee = currentRole !== "worker";
+      adminBtn.classList.toggle("hidden", !canSee);
+      reportBtn.classList.toggle("hidden", !canSee);
+      startRealtimeSync();
+      flushCloudQueue();
+      if (currentRole === "admin") { renderDepts(); showScreen("dept") }
+      else chooseDept((users[name] && users[name].dept) || deptList[0]);
+    }
+    async function doLogin() {
+      let name = user.value.trim().toLowerCase();
+      let email = name.includes("@") ? name : name + "@quality.app";
+      let { data: authData, error } = await sb.auth.signInWithPassword({ email, password: pass.value });
+      if (error) { alert("الاسم أو الباسورد غلط"); return }
+      await pullAll(true, true);
+      users = JSON.parse(localStorage.getItem("appUsers") || "{}");
+      let prof = await loadCloudProfile(authData.user);
+      if (prof) {
+        users[name] = { role: prof.role, dept: prof.department || "" };
+        localStorage.setItem("appUsers", JSON.stringify(users));
+      } else if (!users[name] && name === "admin") {
+        users[name] = { role: "admin", dept: "" };
+        localStorage.setItem("appUsers", JSON.stringify(users));
+      }
+      if (!users[name]) { alert("اليوزر ده مالوش صلاحية في البرنامج"); await sb.auth.signOut(); return }
+      enterApp(name);
+    }
+    async function logout() {
+      await sb.auth.signOut();
+      sessionStorage.removeItem("sessionUser");
+      currentUser = ""; currentRole = ""; currentDept = ""; headWho.textContent = "";
+      mainTitle.textContent = "🏭 نظام تسجيل عيوب الجودة";
+      logoutBtn.classList.add("hidden");
+      pass.value = "";
+      navStack = ["login"]; navIndex = 0;
+      showScreen("login", true);
+      backBtn.disabled = true; fwdBtn.disabled = true;
+    }
+    function renderStations() {
+      let box = document.getElementById("stations");
+      box.innerHTML = "";
+      if (!currentDept) return;
+      stationsOf(currentDept).forEach(s => {
+        let b = document.createElement("button"); b.textContent = s;
+        if (s === station) b.classList.add("sel");
+        b.onclick = () => { station = s; subStation = ""; renderStations() };
+        box.appendChild(b);
+      });
+      renderSubStations();
+    }
+    function renderSubStations() {
+      let box = document.getElementById("subStations");
+      box.innerHTML = "";
+      if (!station) { box.innerHTML = "<p class='small'>اختار المحطة الأول</p>"; return }
+      subsOf(currentDept, station).forEach(s => {
+        let b = document.createElement("button"); b.textContent = s;
+        if (s === subStation) b.classList.add("sel");
+        b.onclick = () => { subStation = s; renderSubStations() };
+        box.appendChild(b);
+      });
+    }
+    (async function () {
+      let saved = sessionStorage.getItem("sessionUser");
+      let { data } = await sb.auth.getSession();
+      let email = data.session && data.session.user ? data.session.user.email : "";
+      if (saved && users[saved] && email === saved + "@quality.app") enterApp(saved);
+      else sessionStorage.removeItem("sessionUser");
+    })();
+
+    async function openBarcodeScanner() {
+      if (typeof Html5Qrcode === "undefined") { alert("الكاميرا غير متاحة الآن"); return }
+      scanModal.style.display = "flex";
+      try {
+        qrScanner = new Html5Qrcode("qrReader");
+        await qrScanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 240, height: 140 } },
+          (decodedText) => {
+            chassis.value = String(decodedText || "").trim();
+            prefillCar();
+            closeBarcodeScanner();
+          },
+          () => { }
+        );
+      } catch (e) {
+        alert("تعذر تشغيل الكاميرا: " + e.message);
+        closeBarcodeScanner();
+      }
+    }
+    async function closeBarcodeScanner() {
+      scanModal.style.display = "none";
+      if (qrScanner) {
+        try { await qrScanner.stop(); qrScanner.clear(); } catch (e) { }
+        qrScanner = null;
+      }
+    }
+
+    function adminDept() {
+      if (currentRole === "admin") {
+        let sel = document.getElementById("adminDeptSel");
+        return sel && sel.value ? sel.value : currentDept;
+      }
+      return users[currentUser].dept;
+    }
+    function changeAdmin() {
+      let newName = newAdminName.value.trim(), newPass = newAdminPass.value.trim();
+      if (newName && newName !== currentUser) { alert("اسم مستخدم المدير العام ثابت ومينفعش يتغير من هنا، غيّر الباسورد بس"); return }
+      if (!newPass) { alert("اكتب الباسورد الجديد"); return }
+      if (newPass.length < 6) { alert("الباسورد لازم يكون ٦ حروف أو أرقام على الأقل"); return }
+      askAdmin("تغيير باسورد المدير العام", async () => {
+        let { error } = await sb.auth.updateUser({ password: newPass });
+        if (error) { alert("معرفناش نغيّر الباسورد: " + error.message); return }
+        newAdminName.value = ""; newAdminPass.value = "";
+        alert("✅ اتغيّر باسورد المدير العام، من المرة الجاية ادخل بالجديد");
+      }, currentDept);
+    }
+    function renderUsers() {
+      adminNameNow.textContent = "اسم المدير العام الحالي: " + adminName();
+      let dep = adminDept();
+      usersList.innerHTML = "";
+      Object.keys(users).filter(n => users[n].dept === dep).forEach(name => {
+        let r = document.createElement("div"); r.className = "userRow";
+        let s = document.createElement("span");
+        s.textContent = name + " (" + roleText(users[name].role) + "، قسم " + dep + ")";
+        r.appendChild(s);
+        let reset = document.createElement("button"); reset.textContent = "باسورد جديد";
+        reset.onclick = () => alert("باسورد " + name + " مينفعش يتغيّر من هنا بأمان. لو نسيه، امسح حسابه من زرار مسح واعمله من جديد بباسورد جديد");
+        let del = document.createElement("button"); del.textContent = "مسح"; del.className = "del";
+        del.onclick = () => askAdmin("حذف حساب " + name, () => {
+          delete users[name]; saveUsers(); renderUsers();
+          alert("✅ اتمسح حساب " + name);
+        }, dep);
+        r.append(reset, del);
+        usersList.appendChild(r);
+      });
+      if (!usersList.children.length) usersList.innerHTML = "<p class='small'>مفيش مستخدمين في القسم ده لسه</p>";
+    }
+    async function addUser() {
+      let name = newUserName.value.trim().toLowerCase(), p = newUserPass.value.trim(), role = newUserRole.value, dep = adminDept();
+      if (!name || !p) { alert("اكتب اسم المستخدم والباسورد"); return }
+      if (!/^[a-zA-Z0-9._-]+$/.test(name)) { alert("اسم المستخدم لازم يكون حروف إنجليزي وأرقام بس، من غير مسافات"); return }
+      if (users[name]) { alert("اليوزر ده موجود أصلًا"); return }
+      askAdmin("إضافة " + roleText(role) + " " + name + " في قسم " + dep, async () => {
+        let r = await fetch(sb.supabaseUrl + "/auth/v1/signup", {
+          method: "POST",
+          headers: { "apikey": sb.supabaseKey, "Content-Type": "application/json" },
+          body: JSON.stringify({ email: name.toLowerCase() + "@quality.app", password: p })
+        });
+        if (!r.ok) { let e = await r.json().catch(() => ({})); alert("معرفناش نعمل الحساب: " + (e.msg || e.message || r.status)); return }
+        users[name] = { role: role, dept: dep };
+        saveUsers(); newUserName.value = ""; newUserPass.value = ""; renderUsers();
+        alert("✅ اتزود حساب " + name + " (" + roleText(role) + "، قسم " + dep + ")");
+      }, dep);
+    }
+    function renderAdminDepts() {
+      adminDepts.innerHTML = "";
+      deptList.forEach(d => {
+        let r = document.createElement("div"); r.className = "userRow";
+        let s = document.createElement("span"); s.textContent = "قسم " + d;
+        let del = document.createElement("button"); del.textContent = "مسح"; del.className = "del";
+        del.onclick = () => askAdmin("حذف قسم " + d, () => {
+          deptList = deptList.filter(x => x !== d); saveDepts();
+          renderAdminAll(); renderDepts();
+          alert("✅ اتمسح قسم " + d);
+        }, d);
+        r.append(s, del); adminDepts.appendChild(r);
+      });
+      let sel = document.getElementById("adminDeptSel");
+      let cur = sel.value;
+      sel.innerHTML = deptList.map(d => "<option>" + d + "</option>").join("");
+      sel.value = deptList.includes(cur) ? cur : currentDept;
+    }
+    function addDept() {
+      let d = newDept.value.trim(); if (!d) return;
+      if (deptList.includes(d)) { alert("القسم ده موجود أصلًا"); return }
+      askAdmin("إضافة قسم " + d, () => {
+        deptList.push(d); saveDepts();
+        deptData[d] = blankDept(); saveDeptData();
+        newDept.value = ""; renderAdminAll(); renderDepts();
+        alert("✅ اتزود قسم " + d);
+      }, currentDept);
+    }
+    function renderAdminStations() {
+      let dep = adminDept();
+      adminStations.innerHTML = "";
+      stationsOf(dep).forEach(s => {
+        let r = document.createElement("div"); r.className = "userRow";
+        let sp = document.createElement("span"); sp.textContent = s + " (" + subsOf(dep, s).length + " فرعية)";
+        let del = document.createElement("button"); del.textContent = "مسح"; del.className = "del";
+        del.onclick = () => askStation("delete", s);
+        r.append(sp, del); adminStations.appendChild(r);
+      });
+      let sel = document.getElementById("adminStationSel");
+      let cur = sel.value;
+      sel.innerHTML = stationsOf(dep).map(s => "<option>" + s + "</option>").join("");
+      if (stationsOf(dep).includes(cur)) sel.value = cur;
+      else if (stationsOf(dep).includes("QP2")) sel.value = "QP2";
+      renderAdminSubs();
+    }
+    function renderAdminSubs() {
+      let dep = adminDept(), st = document.getElementById("adminStationSel").value;
+      let sel = document.getElementById("adminSubSel");
+      let cur = sel.value;
+      sel.innerHTML = subsOf(dep, st).map(s => "<option>" + s + "</option>").join("");
+      if (subsOf(dep, st).includes(cur)) sel.value = cur;
+      renderAdmin();
+    }
+    function askStation(action, name) {
+      let dep = adminDept();
+      if (action === "add") {
+        name = newStation.value.trim();
+        if (!name) { alert("اكتب اسم المحطة"); return }
+        if (stationsOf(dep).includes(name)) { alert("المحطة دي موجودة أصلًا في قسم " + dep); return }
+        askAdmin("إضافة محطة " + name + " في قسم " + dep, () => {
+          deptObj(dep).stations[name] = { subs: { "الرئيسية": {} } };
+          saveDeptData(); newStation.value = "";
+          renderAdminStations(); renderStations();
+          alert("✅ اتزودت محطة " + name);
+        }, dep);
+      } else {
+        askAdmin("حذف محطة " + name + " من قسم " + dep, () => {
+          delete deptObj(dep).stations[name]; saveDeptData();
+          renderAdminStations(); renderStations();
+          alert("✅ اتمسحت محطة " + name);
+        }, dep);
+      }
+    }
+    function addSub() {
+      let dep = adminDept(), st = document.getElementById("adminStationSel").value;
+      let s = newSub.value.trim(); if (!s || !st) return;
+      if (subsOf(dep, st).includes(s)) { alert("المحطة الفرعية دي موجودة أصلًا"); return }
+      askAdmin("إضافة محطة فرعية " + s + " في " + st + " قسم " + dep, () => {
+        deptObj(dep).stations[st].subs[s] = {};
+        saveDeptData(); newSub.value = "";
+        renderAdminStations();
+        document.getElementById("adminSubSel").value = s;
+        renderAdmin();
+        alert("✅ اتزودت فرعية " + s);
+      }, dep);
+    }
+    function delSub() {
+      let dep = adminDept(), st = document.getElementById("adminStationSel").value, sub = document.getElementById("adminSubSel").value;
+      if (!st || !sub) return;
+      askAdmin("حذف محطة فرعية " + sub + " من " + st + " قسم " + dep, () => {
+        delete deptObj(dep).stations[st].subs[sub];
+        saveDeptData(); renderAdminStations();
+        alert("✅ اتمسحت فرعية " + sub);
+      }, dep);
+    }
+
+    function importSheet(input) {
+      let file = input.files[0]; if (!file) return;
+      let dep = adminDept();
+      if (!canAdminDept(dep)) { alert("⛔ حسابك ملوش صلاحية رفع الشيت"); input.value = ""; return }
+      let done = rows => {
+        if (!rows.length) { alert("الشيت فاضي أو مش مفهوم"); return }
+        let head = rows[0].map(c => String(c || "").trim());
+        let ci = head.findIndex(h => /شاسيه|chassis|vin/i.test(h));
+        let mi = head.findIndex(h => /موديل|model|نوع/i.test(h));
+        let li = head.findIndex(h => /لون|color|colour/i.test(h));
+        let start = (ci >= 0 || mi >= 0 || li >= 0) ? 1 : 0;
+        if (ci < 0) ci = 0; if (mi < 0) mi = 1; if (li < 0) li = 2;
+        let added = 0, updated = 0;
+        for (let i = start; i < rows.length; i++) {
+          let ch = String(rows[i][ci] || "").trim();
+          if (!ch) continue;
+          if (sheetCars[ch]) updated++; else added++;
+          sheetCars[ch] = { model: String(rows[i][mi] || "").trim(), color: String(rows[i][li] || "").trim() };
+        }
+        askAdmin("رفع شيت الشركة (" + (added + updated) + " عربية)", () => {
+          saveSheet(); renderSheetInfo();
+          alert("✅ الشيت اترفع: " + added + " عربية جديدة و" + updated + " اتحدثت");
+        }, dep);
+        input.value = "";
+      };
+      if (/\.csv$/i.test(file.name)) {
+        file.text().then(t => done(t.split(/\r?\n/).filter(l => l.trim()).map(l => l.split(/[,;\t]/).map(c => c.replace(/^"|"$/g, "")))));
+      } else {
+        if (typeof XLSX === "undefined") { alert("محتاج نت أول مرة عشان يقرا الاكسل"); return }
+        file.arrayBuffer().then(buf => {
+          let wb = XLSX.read(buf);
+          let ws = wb.Sheets[wb.SheetNames[0]];
+          done(XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" }));
+        });
+      }
+    }
+    function renderSheetInfo() {
+      sheetInfo.textContent = "عربيات شيت الشركة المحفوظة: " + Object.keys(sheetCars).length + "، ارفع شيت جديد أي وقت وهيزود ويحدث";
+    }
+
+    function parseRecKey(k) {
+      if (k.startsWith("car2_")) {
+        let p = k.slice(5).split("_").map(dec);
+        return { dept: p[0], chassis: p[1], station: p[2], sub: p[3] };
+      }
+      if (k.startsWith("car_")) {
+        let rest = k.slice(4), idx = rest.indexOf("_");
+        return { dept: null, chassis: rest.slice(0, idx), station: rest.slice(idx + 1), sub: "الرئيسية", old: true };
+      }
+      return null;
+    }
+    function allEntries(depFilter) {
+      let rows = [], seen = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        let k = localStorage.key(i);
+        let dep, ch, st, sub;
+        if (k.startsWith("meta2_")) {
+          let p = k.slice(6).split("_").map(dec);
+          dep = p[0]; ch = p[1]; st = p[2]; sub = p[3];
+        } else if (k.startsWith("carMeta_")) {
+          let rest = k.slice(8), idx = rest.indexOf("_");
+          ch = rest.slice(0, idx); st = rest.slice(idx + 1); sub = "الرئيسية";
+          let m = getMeta("", ch, st, sub);
+          dep = m && m.dept ? m.dept : "التجميع";
+        } else continue;
+        let id = [dep, ch, st, sub].join("|");
+        if (seen[id]) continue; seen[id] = 1;
+        if (depFilter && dep !== depFilter) continue;
+        let meta = getMeta(dep, ch, st, sub), info = getCarInfo(ch);
+        let data = {};
+        try { data = JSON.parse(localStorage.getItem(recKey(dep, ch, st, sub)) || localStorage.getItem("car_" + ch + "_" + st) || "{}") } catch (e) { }
+        let defs = Object.values(data).map(d => typeof d === "string" ? d : d.status);
+        rows.push({
+          chassis: ch, station: st, sub: sub, dept: dep, model: (sheetCars[ch] && sheetCars[ch].model) || info.model || "-", color: (sheetCars[ch] && sheetCars[ch].color) || info.color || "-",
+          time: meta ? meta.time : "", by: meta ? meta.by : "", defects: defs.length,
+          open: defs.filter(s => s === "red").length,
+          fixed: defs.filter(s => s === "green").length,
+          shorts: defs.filter(s => s === "short").length,
+          transfers: defs.filter(s => s === "transferred" || s === "returning").length
+        });
+      }
+      return rows.sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+    }
+    function allRecords(depFilter) {
+      let rows = [], seen = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        let k = localStorage.key(i);
+        let parsed = parseRecKey(k);
+        if (!parsed) continue;
+        let data = {}, info = getCarInfo(parsed.chassis);
+        try { data = JSON.parse(localStorage.getItem(k) || "{}") } catch (e) { }
+        Object.keys(data).forEach(dk => {
+          let s = typeof data[dk] === "string" ? { status: data[dk] } : data[dk];
+          let dep = parsed.dept || s.dept || "التجميع";
+          let id = [dep, parsed.chassis, parsed.station, parsed.sub, dk].join("|");
+          if (seen[id]) return; seen[id] = 1;
+          if (depFilter && dep !== depFilter && s.transferTo !== depFilter) return;
+          let p = dk.split("|"), meta = getMeta(dep, parsed.chassis, parsed.station, parsed.sub);
+          rows.push({
+            chassis: parsed.chassis, station: parsed.station, sub: parsed.sub, dept: dep,
+            model: (sheetCars[parsed.chassis] && sheetCars[parsed.chassis].model) || info.model || "-",
+            color: (sheetCars[parsed.chassis] && sheetCars[parsed.chassis].color) || info.color || "-",
+            carTime: meta ? meta.time : "", key: dk, section: p[0], part: p[1], defect: p[2],
+            status: s.status, statusAr: statusText(s.status), time: s.time || "", by: s.by || "",
+            fixedTime: s.fixedTime || "", fixedBy: s.fixedBy || "",
+            receivedTime: s.receivedTime || "", receivedBy: s.receivedBy || "",
+            transferTo: s.transferTo || "", transferTime: s.transferTime || "", transferBy: s.transferBy || "",
+            deptReceivedTime: s.deptReceivedTime || "", deptReceivedBy: s.deptReceivedBy || "",
+            returnTime: s.returnTime || "", returnBy: s.returnBy || "",
+            returnedTime: s.returnedTime || "", returnedBy: s.returnedBy || "",
+            history: s.history || []
+          });
+        });
+      }
+      return rows.sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+    }
+    function entryTable(rows) {
+      if (!rows.length) return "<tr><td>مفيش بيانات</td></tr>";
+      return "<tr><th>الشاسيه</th><th>الموديل</th><th>اللون</th><th>القسم</th><th>المحطة</th><th>الفرعية</th><th>تاريخ ووقت التسجيل</th><th>سجلها</th><th>عيوب</th><th>متصلحش</th><th>شورت</th><th>مترحل</th><th>اتصلح</th></tr>"
+        + rows.map(r => "<tr><td><b>" + r.chassis + "</b></td><td>" + r.model + "</td><td>" + r.color + "</td><td>" + r.dept + "</td><td>" + r.station + "</td><td>" + r.sub + "</td><td>" + fmt(r.time) + "</td><td>" + (r.by || "-") + "</td><td>" + r.defects + "</td><td>" + r.open + "</td><td>" + r.shorts + "</td><td>" + r.transfers + "</td><td>" + r.fixed + "</td></tr>").join("");
+    }
+    function showTab(name) {
+      ["Daily", "All", "NotOk", "Shorts", "Transfers", "Defects", "Search"].forEach(t => {
+        document.getElementById("pane" + t).classList.toggle("hidden", t !== name);
+        document.getElementById("tab" + t).classList.toggle("sel", t === name);
+      });
+    }
+    function openReport() {
+      if (currentRole === "worker") return;
+      showScreen("report"); refreshReport();
+    }
+    function notOkRows() {
+      let out = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        let k = localStorage.key(i);
+        if (!k.startsWith("gate_")) continue;
+        let p = k.slice(5).split("_").map(dec);
+        if (p[0] !== currentDept) continue;
+        let list = getGates(p[0], p[1]);
+        let last = list[list.length - 1];
+        if (last && last.result === "notok") out.push(Object.assign({ dept: p[0], chassis: p[1] }, last));
+      }
+      return out.sort((a, b) => (b.time || "").localeCompare(a.time || ""));
+    }
+    function refreshReport() {
+      receiveRows = [];
+      reportTitle.textContent = "📊 تقارير قسم " + currentDept;
+      let entries = allEntries(currentDept), rows = allRecords(currentDept).filter(r => r.dept === currentDept);
+      stCars.textContent = entries.length;
+      stDefects.textContent = rows.length;
+      stOpen.textContent = rows.filter(r => r.status === "red").length;
+      stFixed.textContent = rows.filter(r => r.status === "green").length;
+      stShortCars.textContent = new Set(rows.filter(r => r.status === "short").map(r => r.chassis)).size;
+      stTransCars.textContent = new Set(rows.filter(r => r.status === "transferred" || r.status === "returning").map(r => r.chassis)).size;
+      let notOk = notOkRows();
+      stNotOk.textContent = notOk.length;
+      notOkList.innerHTML = notOk.length ? notOk.map(g => {
+        let info = getCarInfo(g.chassis);
+        return "<div class='logItem'>⛔ <b>شاسيه " + g.chassis + "</b> | " + ((sheetCars[g.chassis] && sheetCars[g.chassis].model) || info.model || "-") + " | " + ((sheetCars[g.chassis] && sheetCars[g.chassis].color) || info.color || "-")
+          + "<br>السبب: " + (g.reason || "-") + "<br><span class='small'>" + g.station + " / " + g.sub + " | " + fmt(g.time) + " بواسطة " + g.by + "</span>"
+          + (g.photo ? "<img src='" + g.photo + "'>" : "") + "</div>";
+      }).join("") : "<p>🎉 مفيش عربيات واقفة مخدتش OK في قسم " + currentDept + "</p>";
+      if (!dailyDate.value) dailyDate.value = new Date().toLocaleDateString("en-CA");
+      renderDaily();
+      allTable.innerHTML = entryTable(entries);
+      renderShorts(rows);
+      renderTransfers(allRecords(currentDept));
+      let counts = {};
+      rows.forEach(r => { let k = r.section + " ← " + r.part + " ← " + r.defect; counts[k] = (counts[k] || 0) + 1 });
+      let top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 15);
+      let max = top.length ? top[0][1] : 1;
+      chart.innerHTML = top.length ? top.map(([k, v]) =>
+        "<div class='barRow'><div class='barLabel'>" + k + "</div><div class='barTrack'><div class='barFill' style='width:" + Math.max(10, v / max * 100) + "%'>" + v + "</div></div></div>"
+      ).join("") : "<p class='small'>لسه مفيش عيوب محفوظة</p>";
+    }
+    function dailyRows() {
+      let d = dailyDate.value;
+      return allEntries(currentDept).filter(r => r.time && new Date(r.time).toLocaleDateString("en-CA") === d);
+    }
+    function renderDaily() {
+      let rows = dailyRows();
+      let perStation = {}, perModel = {};
+      rows.forEach(r => {
+        perStation[r.station + " / " + r.sub] = (perStation[r.station + " / " + r.sub] || 0) + 1;
+        perModel[r.model] = (perModel[r.model] || 0) + 1;
+      });
+      let shortCars = new Set(rows.filter(r => r.shorts > 0).map(r => r.chassis)).size;
+      let transCars = new Set(rows.filter(r => r.transfers > 0).map(r => r.chassis)).size;
+      dailySummary.innerHTML = "<div class='stat'>"
+        + "<div><b>" + rows.length + "</b>عربية اتعملت اليوم ده</div>"
+        + "<div class='purple'><b>" + shortCars + "</b>عربية شورت</div>"
+        + "<div class='teal'><b>" + transCars + "</b>عربية مترحلة</div>"
+        + Object.entries(perModel).map(([m, v]) => "<div><b>" + v + "</b>" + m + "</div>").join("")
+        + "</div>"
+        + (rows.length ? "<h3>حسب المحطة</h3><div class='stat'>"
+          + Object.entries(perStation).map(([s, v]) => "<div><b>" + v + "</b>" + s + "</div>").join("")
+          + "</div>" : "<p class='small'>مفيش عربيات اتسجلت في اليوم ده</p>");
+      dailyTable.innerHTML = entryTable(rows);
+    }
+    function renderShorts(rows) {
+      let shorts = rows.filter(r => r.status === "short");
+      if (!shorts.length) { shortsList.innerHTML = "<p>🎉 مفيش عربيات شورت، كله كامل</p>"; return }
+      let byCar = {};
+      shorts.forEach(r => { (byCar[r.chassis] = byCar[r.chassis] || []).push(r) });
+      shortsList.innerHTML = Object.entries(byCar).map(([ch, list]) => {
+        let f = list[0];
+        return "<h3>🟣 شاسيه " + ch + " | " + f.model + " | " + f.color + " | ناقصها " + list.length + "</h3>"
+          + "<div class='tblWrap'><table><tr><th>المحطة</th><th>الفرعية</th><th>البند</th><th>اللي ناقص</th><th>العيب</th><th>اتسجلت شورت</th><th>سجلها</th><th></th></tr>"
+          + list.map(r => {
+            let idx = receiveRows.push(r) - 1;
+            return "<tr><td>" + r.station + "</td><td>" + r.sub + "</td><td>" + r.section + "</td><td><b>" + r.part + "</b></td><td>" + r.defect + "</td><td>" + fmt(r.time) + "</td><td>" + (r.by || "-") + "</td>"
+              + "<td><button class='recvBtn' onclick=\"openReceiveIdx(" + idx + ",'short')\">✅ اتجمعت واستلمتها</button></td></tr>";
+          }).join("")
+          + "</table></div>";
+      }).join("");
+    }
+    function renderTransfers(rows) {
+      let list = rows.filter(r => r.transferTo);
+      if (!list.length) { transfersList.innerHTML = "<p>مفيش عربيات مترحلة</p>"; return }
+      transfersList.innerHTML = "<div class='tblWrap'><table><tr><th>الشاسيه</th><th>الموديل</th><th>اللون</th><th>العيب</th><th>من قسم</th><th>للقسم</th><th>الحالة</th><th>المشوار</th><th></th></tr>"
+        + list.map(r => {
+          let idx = receiveRows.push(r) - 1;
+          let badge, action = "";
+          let btn = (kind, label, cls) => "<button class='recvBtn " + cls + "' onclick=\"openReceiveIdx(" + idx + ",'" + kind + "')\">" + label + "</button>";
+          if (r.status === "transferred") {
+            badge = "<span class='badge bTrans'>في الطريق لقسم " + r.transferTo + "</span>";
+            action = btn("transferReceive", "✅ استلمتها في " + r.transferTo, "teal");
+          } else if (r.status === "red" && r.deptReceivedTime) {
+            badge = "<span class='badge bRed'>عند " + r.transferTo + " مستنية تتصلح</span>";
+            action = btn("transferFix", "🔧 اتصلحت، رجعها لقسم " + r.dept, "orange");
+          } else if (r.status === "returning") {
+            badge = "<span class='badge bReturn'>راجعة لقسم " + r.dept + "</span>";
+            action = btn("transferReturn", "✅ استلمتها راجعة في " + r.dept, "green");
+          } else if (r.status === "green" && r.returnedTime) {
+            badge = "<span class='badge bGreen'>خلصت ورجعت</span>";
+          } else {
+            badge = "<span class='badge bRed'>" + r.statusAr + "</span>";
+          }
+          let journey = "اترحلت: " + fmt(r.transferTime || r.time) + " بواسطة " + (r.transferBy || r.by || "-");
+          if (r.deptReceivedTime) journey += "<br>استلمها في " + r.transferTo + ": " + (r.deptReceivedBy || "-") + " " + fmt(r.deptReceivedTime);
+          if (r.returnTime) journey += "<br>صلحها ورجعها: " + (r.returnBy || "-") + " " + fmt(r.returnTime);
+          if (r.returnedTime) journey += "<br>استلمها راجعة: " + (r.returnedBy || "-") + " " + fmt(r.returnedTime);
+          r.history.forEach(h => { if (h.note) journey += "<br>📝 " + h.step + ": " + h.note + " (" + h.by + ")" });
+          return "<tr><td><b>" + r.chassis + "</b></td><td>" + r.model + "</td><td>" + r.color + "</td>"
+            + "<td>" + r.section + " ← " + r.part + " ← " + r.defect + "</td><td>" + r.dept + "</td><td><b>" + r.transferTo + "</b></td>"
+            + "<td>" + badge + "</td><td>" + journey + "</td><td>" + action + "</td></tr>";
+        }).join("") + "</table></div>";
+    }
+    function openReceiveIdx(idx, kind) {
+      let r = receiveRows[idx];
+      receiveTarget = { dept: r.dept, chassis: r.chassis, station: r.station, sub: r.sub, key: r.key, kind: kind };
+      modalMode = "receive";
+      let p = r.key.split("|");
+      let labels = { short: "تأكيد استلام الشورت", transferReceive: "تأكيد الاستلام في القسم", transferFix: "تأكيد إن العيب اتصلح وترجيع العربية", transferReturn: "تأكيد استلام العربية راجعة" };
+      modalText.textContent = labels[kind] + ": شاسيه " + r.chassis + " ← " + p[1] + " ← " + p[2];
+      err.textContent = ""; cUser.value = currentUser; cPass.value = ""; modalNote.value = "";
+      modal.style.display = "flex";
+    }
+    function searchCar() {
+      let ch = searchChassis.value.trim();
+      if (!ch) { alert("اكتب رقم الشاسيه"); return }
+      let entries = allEntries(null).filter(r => r.chassis === ch);
+      let rows = allRecords(null).filter(r => r.chassis === ch);
+      let gates = allGatesFor(ch);
+      let info = getCarInfo(ch);
+      let sheet = sheetCars[ch];
+      if (!entries.length && !gates.length && !sheet) { searchResult.innerHTML = "<p>❌ الشاسيه " + ch + " مش متسجل</p>"; return }
+      let notesHtml = entries.map(e => getNotes(e.dept, ch, e.station, e.sub).map(n =>
+        "<div class='logItem'>📝 " + (n.note || "") + "<br><span class='small'>" + fmt(n.time) + " بواسطة " + (n.by || "-") + " | قسم " + e.dept + " | " + e.station + " / " + e.sub + "</span>"
+        + (n.photo ? "<img src='" + n.photo + "'>" : "") + "</div>").join("")).join("");
+      searchResult.innerHTML = "<h3>شاسيه " + ch + " | " + ((sheet && sheet.model) || info.model || "-") + " | " + ((sheet && sheet.color) || info.color || "-") + "</h3>"
+        + "<p><b>" + (carLocation(ch) || "لسه مدخلتش أي قسم") + "</b></p>"
+        + (gates.length ? "<h3>مشوارها بين الأقسام</h3>" + gates.map(g =>
+          "<div class='logItem'>" + (g.result === "ok" ? "✅ خدت OK وخرجت من قسم " : "⛔ مخدتش OK في قسم ") + g.dept
+          + (g.reason ? "، السبب: " + g.reason : "")
+          + "<br><span class='small'>" + g.station + " / " + g.sub + " | " + fmt(g.time) + " بواسطة " + g.by + "</span>"
+          + (g.photo ? "<img src='" + g.photo + "'>" : "") + "</div>").join("") : "")
+        + "<div class='tblWrap'><table>" + entryTable(entries) + "</table></div>"
+        + "<h3>عيوبها (" + rows.length + ")</h3>"
+        + (rows.length ? "<div class='tblWrap'><table><tr><th>القسم</th><th>المحطة</th><th>الفرعية</th><th>العيب</th><th>الحالة</th><th>اتسجل</th><th>سجله</th></tr>"
+          + rows.map(r => "<tr><td>" + r.dept + "</td><td>" + r.station + "</td><td>" + r.sub + "</td><td>" + r.section + " ← " + r.part + " ← " + r.defect + "</td>"
+            + "<td><span class='badge " + (r.status === "green" ? "bGreen" : r.status === "short" ? "bShort" : r.status === "transferred" ? "bTrans" : r.status === "returning" ? "bReturn" : "bRed") + "'>" + r.statusAr + (r.transferTo ? " لـ " + r.transferTo : "") + "</span></td>"
+            + "<td>" + fmt(r.time) + "</td><td>" + (r.by || "-") + "</td></tr>").join("")
+          + "</table></div>" : "<p class='small'>مفيش عيوب مسجلة عليها</p>")
+        + (notesHtml ? "<h3>ملاحظاتها وصورها</h3>" + notesHtml : "");
+    }
+    function downloadCSV(name, head, rows) {
+      if (!rows.length) { alert("مفيش بيانات للتنزيل"); return }
+      let esc = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+      let csv = "\uFEFF" + head.map(esc).join(",") + "\n" + rows.map(r => r.map(esc).join(",")).join("\n");
+      let a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      a.download = name; a.click(); URL.revokeObjectURL(a.href);
+    }
+    const entryHead = ["رقم الشاسيه", "الموديل", "اللون", "القسم", "المحطة", "المحطة الفرعية", "تاريخ ووقت التسجيل", "سجلها", "عدد العيوب", "متصلحش", "شورت", "مترحل", "اتصلح"];
+    function entryRow(r) { return [r.chassis, r.model, r.color, r.dept, r.station, r.sub, fmt(r.time), r.by, r.defects, r.open, r.shorts, r.transfers, r.fixed] }
+    function downloadDaily() { downloadCSV("شيت-يومي-" + currentDept + "-" + dailyDate.value + ".csv", entryHead, dailyRows().map(entryRow)) }
+    function downloadAll() { downloadCSV("كل-العربيات-" + currentDept + ".csv", entryHead, allEntries(currentDept).map(entryRow)) }
+    function downloadShorts() {
+      downloadCSV("عربيات-الشورت-" + currentDept + ".csv",
+        ["رقم الشاسيه", "الموديل", "اللون", "القسم", "المحطة", "المحطة الفرعية", "البند", "اللي ناقص", "العيب", "اتسجلت شورت", "سجلها"],
+        allRecords(currentDept).filter(r => r.dept === currentDept && r.status === "short").map(r => [r.chassis, r.model, r.color, r.dept, r.station, r.sub, r.section, r.part, r.defect, fmt(r.time), r.by]));
+    }
+    function downloadTransfers() {
+      downloadCSV("العربيات-المترحلة-" + currentDept + ".csv",
+        ["رقم الشاسيه", "الموديل", "اللون", "العيب", "من قسم", "للقسم", "الحالة", "اترحلت", "رحلها", "استلمها في القسم", "وقت الاستلام", "صلحها ورجعها", "وقت الترجيع", "استلمها راجعة", "وقت استلام الرجوع"],
+        allRecords(currentDept).filter(r => r.transferTo)
+          .map(r => [r.chassis, r.model, r.color, r.section + " - " + r.part + " - " + r.defect, r.dept, r.transferTo, r.statusAr, fmt(r.transferTime || r.time), r.transferBy || r.by, r.deptReceivedBy, fmt(r.deptReceivedTime), r.returnBy, fmt(r.returnTime), r.returnedBy, fmt(r.returnedTime)]));
+    }
+    function downloadDefects() {
+      downloadCSV("كل-العيوب-" + currentDept + ".csv",
+        ["رقم الشاسيه", "الموديل", "اللون", "القسم", "المحطة", "المحطة الفرعية", "تاريخ تسجيل الشاسيه", "البند", "الجزء", "العيب", "الحالة", "مترحلة لقسم", "تاريخ تسجيل العيب", "سجله", "تاريخ التصليح", "وافق على التصليح", "تاريخ استلام الشورت", "استلمها"],
+        allRecords(currentDept).filter(r => r.dept === currentDept).map(r => [r.chassis, r.model, r.color, r.dept, r.station, r.sub, fmt(r.carTime), r.section, r.part, r.defect, r.statusAr, r.transferTo, fmt(r.time), r.by, fmt(r.fixedTime), r.fixedBy, fmt(r.receivedTime), r.receivedBy]));
+    }
+
+    function openAdmin() {
+      if (currentRole === "worker") return;
+      showScreen("admin");
+      document.getElementById("superOnly").classList.toggle("hidden", currentRole !== "admin");
+      adminScopeNote.textContent = currentRole === "admin"
+        ? "انت المدير العام، تتحكم في كل الأقسام"
+        : currentRole === "deptManager"
+          ? "انت مدير قسم " + users[currentUser].dept + "، صلاحيتك كلها جوه قسمك بس"
+          : "انت مشرف قسم " + users[currentUser].dept + "، تشوف وتراجع بس";
+      if (currentRole === "admin") renderAdminDepts();
+      renderAdminAll();
+    }
+    function renderAdminAll() { renderUsers(); renderSheetInfo(); renderAdminStations(); }
+    function mkRow(cls, placeholder, btnText, fn) {
+      let r = document.createElement("div"); r.className = "row " + cls;
+      let inp = document.createElement("input"); inp.placeholder = placeholder;
+      let b = document.createElement("button"); b.textContent = btnText;
+      b.onclick = () => { let v = inp.value.trim(); if (v) fn(v) };
+      r.append(inp, b); return r;
+    }
+    function renderAdmin() {
+      let dep = adminDept(), st = document.getElementById("adminStationSel").value, sub = document.getElementById("adminSubSel").value;
+      if (!st || !sub) { adminList.innerHTML = "<p class='small'>اختار محطة ومحطة فرعية الأول</p>"; return }
+      let data = itemsOf(dep, st, sub);
+      adminList.innerHTML = Object.keys(data).length ? "" : "<p class='small'>" + st + " / " + sub + " في قسم " + dep + " لسه مفيهاش بنود</p>";
+      Object.keys(data).forEach(sec => {
+        let h = document.createElement("div"); h.className = "sec"; h.textContent = sec;
+        adminList.appendChild(h);
+        Object.keys(data[sec]).forEach(part => {
+          let pr = document.createElement("div"); pr.className = "row aPart";
+          let pd = document.createElement("div"); pd.className = "part"; pd.style.flex = "1"; pd.style.margin = "0"; pd.textContent = part;
+          let delP = document.createElement("button"); delP.className = "del"; delP.textContent = "مسح الجزء";
+          delP.onclick = () => askAdmin("حذف جزء " + part, () => { delete itemsOf(dep, st, sub)[sec][part]; saveDeptData(); renderAdmin(); }, dep);
+          pr.append(pd, delP); adminList.appendChild(pr);
+          data[sec][part].forEach((def, i) => {
+            let r = document.createElement("div"); r.className = "row aDef";
+            let d = document.createElement("div"); d.className = "chip"; d.style.flex = "1"; d.textContent = def;
+            let del = document.createElement("button"); del.className = "del"; del.textContent = "مسح";
+            del.onclick = () => askAdmin("حذف عيب " + def, () => { itemsOf(dep, st, sub)[sec][part].splice(i, 1); saveDeptData(); renderAdmin(); }, dep);
+            r.append(d, del); adminList.appendChild(r);
+          });
+          adminList.appendChild(mkRow("aDef", "عيب جديد في " + part, "زود عيب", v => askAdmin("إضافة عيب " + v, () => { itemsOf(dep, st, sub)[sec][part].push(v); saveDeptData(); renderAdmin(); }, dep)));
+        });
+        adminList.appendChild(mkRow("aPart", "جزء جديد في " + sec, "زود جزء", v => {
+          if (itemsOf(dep, st, sub)[sec][v]) { alert("الجزء ده موجود أصلًا"); return }
+          askAdmin("إضافة جزء " + v, () => { itemsOf(dep, st, sub)[sec][v] = []; saveDeptData(); renderAdmin(); }, dep);
+        }));
+        let delS = document.createElement("button"); delS.className = "del"; delS.textContent = "مسح بند " + sec;
+        delS.onclick = () => askAdmin("حذف بند " + sec, () => { delete itemsOf(dep, st, sub)[sec]; saveDeptData(); renderAdmin(); }, dep);
+        adminList.appendChild(delS);
+      });
+    }
+    function addSection() {
+      let dep = adminDept(), st = document.getElementById("adminStationSel").value, sub = document.getElementById("adminSubSel").value, s = newSec.value.trim();
+      if (!s || !st || !sub) return;
+      if (itemsOf(dep, st, sub)[s]) { alert("البند ده موجود أصلًا هنا"); return }
+      askAdmin("إضافة بند " + s, () => { itemsOf(dep, st, sub)[s] = {}; saveDeptData(); newSec.value = ""; renderAdmin(); }, dep);
+    }
+
+    function getSR() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { alert("البحث بالصوت مش مدعوم على الجهاز ده"); return null }
+      let r = new SR(); r.lang = "ar-EG"; return r;
+    }
+    function dictate(target) {
+      let r = getSR(); if (!r) return;
+      r.start();
+      r.onresult = e => { target.value = (target.value ? target.value + " " : "") + e.results[0][0].transcript };
+    }
+    function listenChassis() {
+      let r = getSR(); if (!r) return;
+      r.start();
+      r.onresult = e => {
+        chassis.value = e.results[0][0].transcript.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g, "");
+        prefillCar();
+      };
+    }
+    const synonyms = { "موتور": "محرك", "محرك": "موتور", "قعده": "قاعده", "قاعده": "قعده", "كبوت": "كبود", "كبود": "كبوت", "شنطه": "شنطة", "اكصدام": "صدام", "صدام": "اكصدام", "فانوس": "كشاف", "كشاف": "فانوس", "مرايه": "مرايا", "مرايا": "مرايه", "عجله": "كاوتش", "كاوتش": "عجله", "ازاز": "زجاج", "زجاج": "ازاز" };
+    function norm(t) { return String(t).replace(/[إأآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[ً-ٟ]/g, "").trim().toLowerCase() }
+    function expandWords(t) {
+      let words = norm(t).split(/\s+/).filter(Boolean);
+      let out = new Set(words);
+      words.forEach(w => { if (synonyms[w]) out.add(norm(synonyms[w])) });
+      return out;
+    }
+    function editDist(a, b) {
+      let m = a.length, n = b.length;
+      if (Math.abs(m - n) > 2) return 99;
+      let dp = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]);
+      for (let j = 0; j <= n; j++)dp[0][j] = j;
+      for (let i = 1; i <= m; i++)for (let j = 1; j <= n; j++)
+        dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      return dp[m][n];
+    }
+    function wordMatch(a, b) {
+      if (a === b) return 2;
+      if (a.length > 2 && b.length > 2 && (a.includes(b) || b.includes(a))) return 1.5;
+      if (a.length > 3 && editDist(a, b) <= 2) return 1;
+      return 0;
+    }
+    function matchScore(text, queryWords) {
+      let words = [...expandWords(text)];
+      let score = 0;
+      queryWords.forEach(q => {
+        let best = 0;
+        words.forEach(w => { best = Math.max(best, wordMatch(q, w)) });
+        score += best;
+      });
+      return score;
+    }
+    function listenDefect(heardId, after) {
+      let r = getSR(); if (!r) return;
+      let h = document.getElementById(heardId);
+      h.textContent = "🎤 بسمعك... قول الجزء والعيب";
+      r.start();
+      r.onresult = e => {
+        let t = e.results[0][0].transcript;
+        h.textContent = "سمعت: " + t;
+        let q = [...expandWords(t)];
+        let best = null, bestScore = 0;
+        Object.keys(chipEls).forEach(k => {
+          let score = matchScore(k.split("|").join(" "), q);
+          if (score > bestScore) { bestScore = score; best = k }
+        });
+        if (best && bestScore >= 3) {
+          if (!(best in pending)) togglePending(best);
+          h.textContent = "سمعت: " + t + " ← فهمتها: " + best.split("|").join(" ← ");
+          if (after) after();
+        } else alert("سمعت: " + t + "\nبس ملقيتش عيب قريب منها");
+      };
+    }
+    function renderSearchHits() {
+      const inp = document.getElementById("defectSearch");
+      const box = document.getElementById("searchHits");
+      if (!inp || !box) return;
+      let q = inp.value.trim();
+      box.innerHTML = "";
+      if (!q) return;
+      let qw = [...expandWords(q)];
+      let hits = Object.keys(chipEls)
+        .map(k => ({ k: k, score: matchScore(k.split("|").join(" "), qw) }))
+        .filter(h => h.score >= 2)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 30);
+      if (!hits.length) { box.innerHTML = "<p class='small'>مفيش جزء أو عيب قريب</p>"; return }
+      hits.forEach(h => {
+        let b = document.createElement("button");
+        b.className = "searchHit";
+        b.textContent = (h.k in pending ? "⏳ " : "") + h.k.split("|").join(" ← ");
+        b.onclick = () => { togglePending(h.k); renderSearchHits() };
+        box.appendChild(b);
+      });
+    }
+    function onPhoto(input) {
+      let file = input.files[0]; if (!file) return;
+      let img = new Image();
+      img.onload = () => {
+        photoImg = img;
+        let scale = Math.min(1, 800 / img.width);
+        photoCanvas.width = img.width * scale;
+        photoCanvas.height = img.height * scale;
+        redrawPhoto();
+        photoCanvas.style.display = "block";
+        drawHint.style.display = "block";
+        clearDrawBtn.classList.remove("hidden");
+      };
+      img.src = URL.createObjectURL(file);
+    }
+    function redrawPhoto() {
+      if (!photoImg) return;
+      photoCanvas.getContext("2d").drawImage(photoImg, 0, 0, photoCanvas.width, photoCanvas.height);
+      photoData = photoCanvas.toDataURL("image/jpeg", 0.7);
+    }
+    let drawing = false, lastPos = null;
+    function canvasPos(e) {
+      let rect = photoCanvas.getBoundingClientRect();
+      return { x: (e.clientX - rect.left) * photoCanvas.width / rect.width, y: (e.clientY - rect.top) * photoCanvas.height / rect.height };
+    }
+    photoCanvas.addEventListener("pointerdown", e => { drawing = true; lastPos = canvasPos(e); photoCanvas.setPointerCapture(e.pointerId); });
+    photoCanvas.addEventListener("pointermove", e => {
+      if (!drawing) return;
+      let pos = canvasPos(e), ctx = photoCanvas.getContext("2d");
+      ctx.strokeStyle = "#ff1744"; ctx.lineWidth = Math.max(3, photoCanvas.width / 150); ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(lastPos.x, lastPos.y); ctx.lineTo(pos.x, pos.y); ctx.stroke();
+      lastPos = pos;
+    });
+    photoCanvas.addEventListener("pointerup", () => { drawing = false; photoData = photoCanvas.toDataURL("image/jpeg", 0.7); });
+
+    function key(sec, part, def) { return sec + "|" + part + "|" + def }
+    function paint(k) {
+      let el = chipEls[k]; if (!el) return;
+      let def = k.split("|")[2], s = statusOf(k);
+      if (k in pending) { el.className = "chip pending"; el.textContent = "⏳ " + def }
+      else if (s === "red") { el.className = "chip red"; el.textContent = "🔴 " + def }
+      else if (s === "green") { el.className = "chip green"; el.textContent = "✅ " + def }
+      else if (s === "short") { el.className = "chip short"; el.textContent = "🟣 " + def }
+      else if (s === "transferred") { el.className = "chip transferred"; el.textContent = "🔁 " + def }
+      else if (s === "returning") { el.className = "chip returning"; el.textContent = "↩️ " + def }
+      else { el.className = "chip"; el.textContent = def }
+      saveBtn.textContent = "مراجعة وحفظ العيوب (" + Object.keys(pending).length + ")";
+    }
+    function togglePending(k) {
+      if (k in pending) delete pending[k];
+      else pending[k] = ["red", "short", "transferred", "returning"].includes(statusOf(k)) ? "green" : "red";
+      paint(k);
+    }
+    function renderLog() {
+      let ks = Object.keys(state).sort((a, b) => (state[a].time || "").localeCompare(state[b].time || ""));
+      let html = ks.length ? ks.map(k => {
+        let p = k.split("|"), s = state[k];
+        let icon = s.status === "green" ? "✅" : s.status === "short" ? "🟣" : s.status === "transferred" ? "🔁" : s.status === "returning" ? "↩️" : "🔴";
+        let line = icon + " " + p[0] + " ← " + p[1] + " ← " + p[2] + " (" + statusText(s.status) + (s.transferTo ? " لقسم " + s.transferTo : "") + ")"
+          + "<br><span class='small'>اتسجل: " + fmt(s.time) + (s.by ? " بواسطة " + s.by : "") + "</span>";
+        return "<div class='logItem'>" + line + "</div>";
+      }).join("") : "<p class='small'>لسه مفيش عيوب محفوظة للعربية دي هنا</p>";
+      let gates = getGates(currentDept, chassis.value);
+      if (gates.length) {
+        html += "<h3>قرارات الـ OK في قسم " + currentDept + "</h3>" + gates.map(g =>
+          "<div class='logItem'>" + (g.result === "ok" ? "✅ خدت OK وخرجت" : "⛔ مخدتش OK، السبب: " + (g.reason || "-"))
+          + "<br><span class='small'>" + g.station + " / " + g.sub + " | " + fmt(g.time) + " بواسطة " + g.by + "</span>"
+          + (g.photo ? "<img src='" + g.photo + "'>" : "") + "</div>").join("");
+      }
+      let notes = getNotes(currentDept, chassis.value, station, subStation);
+      if (notes.length) {
+        html += "<h3>ملاحظات وصور العربية</h3>" + notes.map(n =>
+          "<div class='logItem'>📝 " + (n.note || "") + "<br><span class='small'>" + fmt(n.time) + " بواسطة " + (n.by || "-") + "</span>"
+          + (n.photo ? "<img src='" + n.photo + "'>" : "") + "</div>").join("");
+      }
+      log.innerHTML = html;
+    }
+    function newCar() { chassis.value = ""; model.value = ""; color.value = ""; pending = {}; carWhere.style.display = "none"; showScreen("car"); }
+    function startCheck() {
+      chassis.value = chassis.value.trim();
+      if (!chassis.value) { alert("اكتب رقم الشاسيه الأول"); return }
+      if (!station) { alert("اختار المحطة"); return }
+      if (!subStation) { alert("اختار المحطة الفرعية"); return }
+      prefillCar();
+      let existing = getMeta(currentDept, chassis.value, station, subStation);
+      if (existing) {
+        load();
+        let info = getCarInfo(chassis.value);
+        let ok = confirm("⚠️ رقم الشاسيه " + chassis.value + " متسجل قبل كده، تكمل على نفس العربية؟");
+        if (!ok) return;
+        carCreatedAt = existing.time;
+      } else {
+        carCreatedAt = new Date().toISOString();
+        setMeta(currentDept, chassis.value, station, subStation, carCreatedAt, currentUser);
+        load();
+      }
+      let info = saveCarInfo();
+      pending = {};
+      showScreen("check");
+      checkTitle.textContent = station + " / " + subStation + " - شاسيه " + chassis.value;
+      carMeta.textContent = "قسم " + currentDept + " | " + ((sheetCars[chassis.value] && sheetCars[chassis.value].model) || info.model || "-") + " | " + ((sheetCars[chassis.value] && sheetCars[chassis.value].color) || info.color || "-");
+      let data = itemsOf(currentDept, station, subStation);
+      sections.innerHTML = ""; chipEls = {};
+      Object.keys(data).forEach(sec => {
+        let h = document.createElement("div"); h.className = "sec"; h.textContent = sec;
+        let wrap = document.createElement("div"); wrap.className = "hidden";
+        h.onclick = () => wrap.classList.toggle("hidden");
+        Object.keys(data[sec]).forEach(part => {
+          let p = document.createElement("div"); p.className = "part"; p.textContent = part;
+          let dw = document.createElement("div"); dw.className = "defects hidden";
+          p.onclick = () => dw.classList.toggle("hidden");
+          data[sec][part].forEach(def => {
+            let c = document.createElement("div"); c.className = "chip"; c.textContent = def;
+            let k = key(sec, part, def); chipEls[k] = c;
+            c.onclick = () => togglePending(k);
+            dw.appendChild(c); paint(k);
+          });
+          wrap.append(p, dw);
+        });
+        sections.append(h, wrap);
+      });
+      renderLog();
+    }
+
+    function setGate(v) { gateDecision = gateDecision === v ? "" : v; gateOkBtn.className = gateDecision === "ok" ? "onOk" : ""; gateNotBtn.className = gateDecision === "notok" ? "onNot" : ""; }
+    function openReview() {
+      note.value = ""; photoData = ""; photoImg = null; gateDecision = "";
+      gateOkBtn.className = ""; gateNotBtn.className = "";
+      photoCanvas.style.display = "none"; drawHint.style.display = "none"; clearDrawBtn.classList.add("hidden"); photoInput.value = "";
+      showScreen("review");
+      reviewMeta.textContent = "قسم " + currentDept + " | " + station + " / " + subStation + " - شاسيه " + chassis.value;
+      renderReview();
+    }
+    function renderReview() {
+      let ks = Object.keys(pending);
+      reviewList.innerHTML = ks.length ? "" : "<p>مفيش عيوب مختارة، لو العربية سليمة اختار خدت OK تحت واحفظ</p>";
+      ks.forEach(k => {
+        let p = k.split("|"), val = pending[k], isTrans = val.startsWith("transferred");
+        let box = document.createElement("div"); box.className = "revItem";
+        let title = document.createElement("div"); title.innerHTML = "<b>" + p[0] + " ← " + p[1] + " ← " + p[2] + "</b>";
+        let btns = document.createElement("div"); btns.className = "revBtns";
+        let mk = (label, cls, active, fn) => { let b = document.createElement("button"); b.textContent = label; b.className = active ? cls : ""; b.onclick = fn; return b };
+        btns.append(
+          mk("🔴 متصلحتش", "onRed", val === "red", () => { pending[k] = "red"; renderReview() }),
+          mk("✅ اتصلحت", "onGreen", val === "green", () => { pending[k] = "green"; renderReview() }),
+          mk("🟣 Shorts", "onShort", val === "short", () => { pending[k] = "short"; renderReview() }),
+          mk("🔁 يترحل", "onTrans", isTrans, () => { let others = deptList.filter(d => d !== currentDept); pending[k] = "transferred:" + (others[0] || ""); renderReview() })
+        );
+        let bDel = document.createElement("button"); bDel.textContent = "🗑 مسح"; bDel.className = "delBtn";
+        bDel.onclick = () => { delete pending[k]; paint(k); renderReview() };
+        btns.appendChild(bDel);
+        box.append(title, btns);
+        if (isTrans) {
+          let sel = document.createElement("select");
+          deptList.filter(d => d !== currentDept).forEach(d => { let o = document.createElement("option"); o.value = d; o.textContent = "يترحل لقسم " + d; if (val === "transferred:" + d) o.selected = true; sel.appendChild(o); });
+          sel.onchange = () => { pending[k] = "transferred:" + sel.value };
+          box.appendChild(sel);
+        }
+        reviewList.appendChild(box);
+      });
+    }
+    function openCred() {
+      if (!Object.keys(pending).length && !gateDecision) { alert("اختار عيب واحد على الأقل أو قرار الـ OK"); return }
+      if (gateDecision === "notok" && !note.value.trim()) { alert("اكتب سبب إنها مخدتش OK في الملاحظة"); return }
+      modalMode = "save";
+      modalText.textContent = "تأكيد حفظ " + Object.keys(pending).length + " عيب لشاسيه " + chassis.value;
+      err.textContent = ""; cUser.value = currentUser; cPass.value = ""; modalNote.value = "";
+      modal.style.display = "flex";
+    }
+    function closeModal() { modal.style.display = "none"; cPass.value = ""; err.textContent = "" }
+    async function confirmSave() {
+      if (cUser.value !== currentUser) { err.textContent = "❌ لازم تأكد باسمك انت اللي داخل بيه"; return }
+      let { error: authErr } = await sb.auth.signInWithPassword({ email: cUser.value.trim().toLowerCase() + "@quality.app", password: cPass.value });
+      if (authErr) { err.textContent = "❌ الباسورد غلط"; return }
+      if (modalMode === "adminAction") { let fn = adminActionFn; adminActionFn = null; closeModal(); if (fn) fn(); return }
+
+      let now = new Date().toISOString();
+      let extraNote = modalNote.value.trim();
+
+      let uploadedUrl = "";
+      if (photoData) {
+        try { uploadedUrl = await uploadDefectPhoto(photoCanvas, chassis.value); } catch (e) { uploadedUrl = ""; }
+      }
+      let photoForLocal = uploadedUrl || photoData;
+
+      if (modalMode === "receive" && receiveTarget) {
+        let dataKey = recKey(receiveTarget.dept, receiveTarget.chassis, receiveTarget.station, receiveTarget.sub);
+        let data = JSON.parse(localStorage.getItem(dataKey) || "{}");
+        let item = data[receiveTarget.key];
+        if (item) {
+          if (typeof item === "string") item = { status: item };
+          item.history = item.history || [];
+          if (receiveTarget.kind === "transferReceive") { item.status = "red"; item.deptReceivedTime = now; item.deptReceivedBy = cUser.value; }
+          else if (receiveTarget.kind === "transferFix") { item.status = "returning"; item.fixedTime = now; item.fixedBy = cUser.value; item.returnTime = now; item.returnBy = cUser.value; }
+          else if (receiveTarget.kind === "transferReturn") { item.status = "green"; item.returnedTime = now; item.returnedBy = cUser.value; }
+          else { item.status = "green"; item.receivedTime = now; item.receivedBy = cUser.value; item.fixedTime = now; item.fixedBy = cUser.value; }
+          item.history.push({ step: receiveTarget.kind, by: cUser.value, time: now, note: extraNote });
+          data[receiveTarget.key] = item;
+          localStorage.setItem(dataKey, JSON.stringify(data));
+          queueSync("receive");
+        }
+        closeModal(); refreshReport();
+        alert("✅ اتسجلت الخطوة باسم " + cUser.value);
+        return;
+      }
+
+      let cloudLogs = [];
+      Object.keys(pending).forEach(k => {
+        let val = pending[k], isTrans = val.startsWith("transferred"), status = isTrans ? "transferred" : val;
+        let parts = k.split("|");
+        let prev = state[k] || { status: status, time: now, by: cUser.value, dept: currentDept, history: [] };
+        prev.status = status; prev.lastTime = now; prev.lastBy = cUser.value;
+        if (status === "green") { prev.fixedTime = now; prev.fixedBy = cUser.value }
+        let transferTo = "";
+        if (isTrans) {
+          transferTo = val.split(":")[1] || "";
+          prev.transferTo = transferTo; prev.transferTime = now; prev.transferBy = cUser.value;
+          prev.history.push({ step: "ترحيل لقسم " + transferTo, by: cUser.value, time: now, note: extraNote });
+        }
+        state[k] = prev;
+        cloudLogs.push({
+          chassis: chassis.value, department: currentDept, station: station, sub_station: subStation,
+          section: parts[0] || "عام", part: parts[1] || "عام", defect: parts[2] || "",
+          status: status, transfer_to: transferTo || null, photo_url: uploadedUrl || null,
+          note: [note.value.trim(), extraNote].filter(Boolean).join(" | ") || null, created_by: cUser.value
+        });
+      });
+
+      let batchNote = [note.value.trim(), extraNote].filter(Boolean).join(" | ");
+      if (batchNote || photoForLocal) {
+        addNote(currentDept, chassis.value, station, subStation, { time: now, by: cUser.value, note: batchNote, photo: photoForLocal });
+      }
+      if (gateDecision) {
+        let gates = getGates(currentDept, chassis.value);
+        gates.push({ result: gateDecision, reason: gateDecision === "notok" ? batchNote : "", photo: photoForLocal, station: station, sub: subStation, time: now, by: cUser.value });
+        localStorage.setItem(gateKey(currentDept, chassis.value), JSON.stringify(gates));
+        let gateRow = {
+          chassis: chassis.value, department: currentDept, station: station, sub_station: subStation,
+          result: gateDecision, reason: gateDecision === "notok" ? batchNote : null,
+          photo_url: uploadedUrl || null, created_by: cUser.value
+        };
+        if (navigator.onLine) {
+          let { error } = await sb.from("gate_decisions").insert(gateRow);
+          if (error) queueCloudOp({ table: "gate_decisions", rows: [gateRow] });
+        } else {
+          queueCloudOp({ table: "gate_decisions", rows: [gateRow] });
+        }
+      }
+
+      if (cloudLogs.length) {
+        if (navigator.onLine) {
+          let { error } = await sb.from("defect_logs").insert(cloudLogs);
+          if (error) queueCloudOp({ table: "defect_logs", rows: cloudLogs });
+        } else {
+          queueCloudOp({ table: "defect_logs", rows: cloudLogs });
+        }
+      }
+
+      pending = {}; save(); queueSync("defects");
+      closeModal();
+      alert("✅ اتحفظ شاسيه " + chassis.value + " بنجاح");
+      newCar();
+    }
+  </script>
+</body>
+
+</html>
